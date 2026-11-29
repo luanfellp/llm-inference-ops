@@ -65,7 +65,14 @@ groups:
 
       # ---------------------------------------------------------------- thermal / power
       - alert: GpuTemperatureHigh
-        expr: inferenceops:gpu_temperature_celsius > 85
+        expr: |
+          (inferenceops:gpu_temperature_celsius
+            > on(environment,host_id,target_id,source_kind) group_left()
+              inferenceops:gpu_limit_temperature_celsius)
+          or
+          (inferenceops:gpu_temperature_celsius > 85
+            unless on(environment,host_id,target_id,source_kind)
+              inferenceops:gpu_limit_temperature_celsius)
         for: 5m
         labels:
           severity: warning
@@ -113,11 +120,12 @@ groups:
       # ---------------------------------------------------------------- memory (opt-in)
       # Engines such as vLLM pre-allocate most VRAM by design, so high VRAM is normal there and KV
       # cache usage is the saturation signal. This alert fires only for GPUs that the inventory
-      # opts in by emitting inferenceops:gpu_memory_alert_enabled{gpu_uuid=...}.
+      # opts in via an exporter-specific threshold.
       - alert: GpuMemoryPressure
         expr: |
-          inferenceops:gpu_memory_used_ratio > 0.95
-          and on(gpu_uuid) inferenceops:gpu_memory_alert_enabled
+          inferenceops:gpu_memory_used_ratio
+          > on(environment,host_id,target_id,source_kind) group_left()
+            inferenceops:gpu_limit_memory_pressure_ratio
         for: 10m
         labels:
           severity: warning
@@ -131,9 +139,10 @@ groups:
         expr: |
           (
             inferenceops:gpu_expected
-            unless on(gpu_uuid) inferenceops:gpu_memory_used_bytes
+            unless on(environment,host_id,target_id,source_kind,gpu_uuid)
+              inferenceops:gpu_memory_used_bytes
           )
-          and on(target_id) (up{target_kind="gpu_exporter"} == 1)
+          and on(environment,host_id,target_id,source_kind) (up{target_kind="gpu_exporter"} == 1)
         for: 2m
         labels:
           severity: warning

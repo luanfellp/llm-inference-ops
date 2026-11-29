@@ -466,19 +466,19 @@ tests:
         summary: GPU GPU-00000000-0000-4000-8000-000000000001 (demo-gpu-host) thermally throttled 20% of the time
         description: Clocks are reduced by thermal policy (opt-in throttle counters). Expect higher TPOT/ITL on engines bound to this GPU.
         runbook_url: docs/runbooks/gpu-health.md
-- name: GpuMemoryPressure fires only for GPUs opted in by inferenceops:gpu_memory_alert_enabled
+- name: GpuMemoryPressure fires only for exporters with a configured threshold
   interval: 15s
   input_series:
   - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
     values: 101711872x60
   - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
     values: 3145728x60
-  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
     values: 101711872x60
-  - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
+  - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
     values: 3145728x60
-  - series: inferenceops:gpu_memory_alert_enabled{gpu_uuid="GPU-00000000-0000-4000-8000-000000000001"}
-    values: 1x60
+  - series: inferenceops:gpu_limit_memory_pressure_ratio{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic"}
+    values: 0.95x60
   alert_rule_test:
   - eval_time: 5m
     alertname: GpuMemoryPressure
@@ -508,7 +508,7 @@ tests:
     values: 1x60
   - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
     values: 1048576x60
-  - series: up{job="inferenceops-demo-dcgm-01",target_id="demo-dcgm-01",target_kind="gpu_exporter"}
+  - series: up{job="inferenceops-demo-dcgm-01",target_id="demo-dcgm-01",target_kind="gpu_exporter",environment="demo",host_id="demo-gpu-host",source_kind="synthetic"}
     values: 1x20 0x40
   alert_rule_test:
   - eval_time: 1m

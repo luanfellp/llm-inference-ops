@@ -6,6 +6,7 @@ import argparse
 import difflib
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -36,7 +37,8 @@ def _load(path: str):
 
 def cmd_validate(args) -> int:
     inv = _load(args.config)
-    print(f"OK {args.config}: environment={inv.environment} targets={len(inv.targets)}")
+    print(f"OK {args.config}: environment={inv.environment} targets={len(inv.targets)} "
+          f"gpu_exporters={len(inv.gpu_exporters)}")
     return 0
 
 
@@ -93,7 +95,10 @@ def cmd_inspect(args) -> int:
 
 
 def cmd_scenario(args) -> int:
-    q = f"name={args.name}" + (f"&instance={args.instance}" if args.instance else "")
+    query = {"name": args.name}
+    if args.instance:
+        query["instance"] = args.instance
+    q = urllib.parse.urlencode(query)
     req = urllib.request.Request(f"{args.url}/control/scenario?{q}", method="POST")
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:

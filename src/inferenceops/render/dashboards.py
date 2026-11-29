@@ -264,8 +264,11 @@ DASHBOARDS = {
 
 
 def render_dashboards() -> dict[str, str]:
+    from inferenceops.render.dashboard_gpu import gpu_fleet
     from inferenceops.render.dashboard_host import host_operations
 
-    dashboards = {**DASHBOARDS, "host-operations.json": host_operations}
+    dashboards = {
+        **DASHBOARDS, "host-operations.json": host_operations, "gpu-fleet.json": gpu_fleet,
+    }
     return {name: json.dumps(fn(), indent=2, ensure_ascii=False) + "\n"
             for name, fn in dashboards.items()}

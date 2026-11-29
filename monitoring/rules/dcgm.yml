@@ -29,7 +29,7 @@ groups:
         expr: |
           inferenceops:gpu_memory_used_bytes
           /
-          (inferenceops:gpu_memory_used_bytes + inferenceops:gpu_memory_free_bytes)
+          ((inferenceops:gpu_memory_used_bytes + inferenceops:gpu_memory_free_bytes) > 0)
       # --- utilization (ratio 0-1)
       - record: inferenceops:gpu_utilization_ratio
         expr: |

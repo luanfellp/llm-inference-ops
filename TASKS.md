@@ -66,16 +66,23 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
 
 ## P1+
 
-LIVE-01, VLLM-01, GPU-01, PROBE-01, PILOT-01 — **não iniciadas**. LIVE-01 e GPU-01 bloqueadas por
-acesso/descoberta. VLLM-01 é o próximo passo recomendado (não depende do servidor).
+VLLM-01 está em implementação. LIVE-01, PROBE-01 e PILOT-01 seguem pendentes.
+A coleta nativa é uma etapa separada da validação sintética.
 
 P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.
 
-### P1-CORE — Base compartilhada e Host Operations · **em andamento**
+### P1-CORE — Base compartilhada e Host Operations · **verificada em demo**
 - Inventário de exporters separado, associação física por UUID e fonte, tipos de alvos e regras
   de scrape. Validação dos histogramas clássicos por conjunto de rótulos.
 - Host Operations reúne coleta, alertas, GPU e serving. CPU, RAM, filesystem e rede requerem
   Node Exporter no mesmo Prometheus, com os rótulos do inventário.
 - Verificação da base: 61 pytest, promtool, render determinístico e 7 testes da demo P0.
-- Escopo de GPU-01 aprovado: **DCGM Exporter 4.8.4 e 4.9.0**, com regras normalizadas em SI e
-  demonstração sintética. Integração de VLLM-01 e GPU-01 pendente.
+- GPU-01 está integrada na demo. A integração de VLLM-01 segue pendente.
+
+### GPU-01 — DCGM Exporter 4.8.4 e 4.9.0 · **verificada em demo**
+- Os dois perfis sintéticos usam o mesmo conjunto de séries normalizadas no Grafana. Cada versão
+  tem um endpoint sintético com rótulo de UUID compatível com seu formato.
+- Evidência da integração local: make test (109 pytest, promtool, render dos dashboards),
+  make render-check e 9 testes da demo. Verificada a VRAM em bytes dos dois perfis,
+  vínculo de GPU compartilhada e parada de scrape isolada.
+- Validação de GPU, driver, DCGM e datasource em ambiente real segue pendente.

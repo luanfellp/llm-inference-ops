@@ -8,7 +8,17 @@ services:
   fixture-server:
     build: {context: ., dockerfile: Dockerfile.fixtures}
     image: inferenceops-fixture-server:0.1.0
-    command: ["--port", "8080", "--instances", "01,02", "--scenario", "healthy"]
+    command:
+      - --port
+      - "8080"
+      - --instances
+      - "01,02"
+      - --scenario
+      - healthy
+      - --dcgm
+      - "01:4.9.0:uuid:GPU-00000000-0000-4000-8000-000000000001,GPU-00000000-0000-4000-8000-000000000002"
+      - --dcgm
+      - "02:4.8.4:UUID:GPU-00000000-0000-4000-8000-000000000003,GPU-00000000-0000-4000-8000-000000000004"
     ports: ["127.0.0.1:${INFERENCEOPS_FIXTURE_PORT:-18080}:8080"]
     read_only: true
     security_opt: ["no-new-privileges:true"]
@@ -48,7 +58,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"        # demo only: read-only viewer on localhost
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/serving-overview.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/host-operations.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"

@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol
 from urllib.parse import parse_qs, urlsplit
 
+from inferenceops.fixtures.dcgm import DcgmSimulator
 from inferenceops.fixtures.simulator import LlamaCppSimulator
 
 log = logging.getLogger("fixture-server")
@@ -125,10 +126,21 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--instances", default="01,02")
     ap.add_argument("--scenario", default="healthy")
+    ap.add_argument("--dcgm", metavar="ID:VERSION:UUID_LABEL:UUIDS", action="append", default=[])
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    state = FixtureState(args.instances.split(","))
-    for sim in state.sims.values():
+    extra_sims: dict[tuple[str, str], Simulator] = {}
+    for endpoint in args.dcgm:
+        try:
+            name, version, uuid_label, uuids = endpoint.split(":", maxsplit=3)
+            key = ("dcgm", name)
+            if not name or key in extra_sims:
+                raise ValueError("missing or duplicate fixture instance")
+            extra_sims[key] = DcgmSimulator(version, uuids.split(","), uuid_label=uuid_label)
+        except ValueError as exc:
+            ap.error(f"invalid --dcgm endpoint: {exc}")
+    state = FixtureState(args.instances.split(","), extra_sims=extra_sims)
+    for sim in state.control_targets("all"):
         sim.set_scenario(args.scenario)
     stop = threading.Event()
     threading.Thread(target=state.run_clock, args=(stop,), daemon=True).start()

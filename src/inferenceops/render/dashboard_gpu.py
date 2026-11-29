@@ -183,7 +183,7 @@ def gpu_fleet() -> dict:
         panel(lay, "table", "GPU ↔ engine placement",
               "From the inventory (inferenceops:gpu_binding): which engine instance uses which "
               "GPU, exclusive or shared.",
-              [('inferenceops:gpu_binding{gpu_uuid=~"$gpu_uuid"}', "")], w=12, h=8,
+              [(_m("gpu_binding"), "")], w=12, h=8,
               instant=True, table=True,
               extra={"transformations": [{"id": "organize", "options": {
                   "excludeByName": {"Time": True, "__name__": True, "Value": True}}}]}),

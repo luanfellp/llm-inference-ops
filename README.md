@@ -92,6 +92,9 @@ Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 Open [Host Operations](http://127.0.0.1:13000/d/inferenceops-host-operations) in the local demo.
 Select an environment, one source, and a host. The overview shows scrape coverage, active alerts,
 GPU readings and serving metrics. A dash (—) means the panel has no data for this selection.
+The demo inventory (`config/demo-p1.yaml`) includes DCGM Exporter 4.8.4 and 4.9.0 on
+separate synthetic hosts. Use the host selector to compare them. The GPU Fleet dashboard
+shows additional device telemetry and the GPU-to-workload bindings.
 
 The optional **Host resources** row reads CPU, RAM, filesystem and network from a Node Exporter
 already collected by the same Prometheus datasource (UID: `prometheus`). Its scrape needs the
