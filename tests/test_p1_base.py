@@ -127,7 +127,12 @@ def test_render_gpu_and_histogram_use_separate_job_types(demo_data):
     assert sum(r["record"] == "inferenceops:gpu_expected" for r in rules[0]["rules"]) == 1
     assert sum(r["record"] == "inferenceops:gpu_binding" for r in rules[0]["rules"]) == 2
     assert sum(r["alert"] == "PersistentQueue" for r in rules[1]["rules"]) == 2
-    assert any('_bucket{le="+Inf"' in r["expr"] for r in rules[1]["rules"])
+    histogram, = [r for r in rules[0]["rules"]
+                  if r["record"] == "inferenceops:histogram_incomplete"]
+    assert '_bucket{le="+Inf"' in histogram["expr"]
+    assert histogram["labels"]["metric"] == "example_latency_seconds"
+    assert any(r["expr"].startswith("inferenceops:histogram_incomplete{")
+               for r in rules[1]["rules"] if r["alert"] == "RequiredMetricMissing")
 
 
 def test_fixture_routes_keep_legacy_scope():

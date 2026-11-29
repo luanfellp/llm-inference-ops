@@ -200,13 +200,23 @@ def render_inventory_rules(inv: Inventory, contracts: dict[str, Contract]) -> di
         })
         for family in (f for f in c.families if f.required):
             name = family.name
+            missing_expr = _required_missing(family, ident, serving and t.engine == "vllm")
+            condition = "absent"
+            if family.type == "histogram":
+                expected.append({
+                    "record": "inferenceops:histogram_incomplete",
+                    "expr": missing_expr,
+                    "labels": {"metric": name},
+                })
+                missing_expr = f"inferenceops:histogram_incomplete{_sel(ident | {'metric': name})}"
+                condition = "absent or incomplete"
             alerts.append({
                 "alert": "RequiredMetricMissing",
-                "expr": _required_missing(family, ident, serving and t.engine == "vllm"),
+                "expr": missing_expr,
                 "for": t.alerting.missing_for,
                 "labels": {**common, "severity": "warning", "metric": name},
                 "annotations": {
-                    "summary": f"{t.id}: scrape OK but required family {name} is absent",
+                    "summary": f"{t.id}: scrape OK but required family {name} is {condition}",
                     "description": f"Profile {c.profile_id} requires {name}. Possible build or "
                                    "flag change; derived panels for it are unavailable.",
                     "runbook_url": "docs/runbooks/no-data.md",

@@ -1,0 +1,240 @@
+# Recording rules for vLLM V1 profiles (reference: vllm-v1-0-11-2-demo-v1, upstream v0.11.2).
+# rate() is always applied per series BEFORE sum(); identity labels are preserved so synthetic
+# and native series never merge. Absence stays absent (no zero-filling).
+groups:
+  - name: inferenceops_vllm_throughput_and_saturation
+    rules:
+      - record: inferenceops:vllm_output_tokens_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            rate(vllm:generation_tokens_total{engine="vllm"}[5m])
+          )
+      - record: inferenceops:vllm_output_tokens_per_second:rate1m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            rate(vllm:generation_tokens_total{engine="vllm"}[1m])
+          )
+      - record: inferenceops:vllm_prompt_tokens_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            rate(vllm:prompt_tokens_total{engine="vllm"}[5m])
+          )
+      - record: inferenceops:vllm_requests_running
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            vllm:num_requests_running{engine="vllm"}
+          )
+      - record: inferenceops:vllm_requests_waiting
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            vllm:num_requests_waiting{engine="vllm"}
+          )
+      # KV cache usage ratio in [0, 1]; max preserves worst-case pressure without summing ratios.
+      - record: inferenceops:vllm_kv_cache_usage_ratio
+        expr: |
+          max by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            vllm:kv_cache_usage_perc{engine="vllm"}
+          )
+      # Prefix cache hit ratio by tokens; denominator > 0 ensures absence when no queries occur.
+      - record: inferenceops:vllm_prefix_cache_hit_ratio:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            rate(vllm:prefix_cache_hits_total{engine="vllm"}[5m])
+          )
+          /
+          (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:prefix_cache_queries_total{engine="vllm"}[5m])
+            ) > 0
+          )
+      - record: inferenceops:vllm_preemptions_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            rate(vllm:num_preemptions_total{engine="vllm"}[5m])
+          )
+      - record: inferenceops:vllm_preemptions:increase15m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            increase(vllm:num_preemptions_total{engine="vllm"}[15m])
+          )
+      - record: inferenceops:vllm_request_success_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, finished_reason) (
+            rate(vllm:request_success_total{engine="vllm"}[5m])
+          )
+
+  - name: inferenceops_vllm_latency
+    rules:
+      # Per-instance quantiles preserve le. Require observations and suppress quantiles
+      # while the inventory reports a required histogram as incomplete.
+      - record: inferenceops:vllm_ttft_seconds:p50
+        expr: |
+          (
+            histogram_quantile(
+              0.50,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:time_to_first_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:time_to_first_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:time_to_first_token_seconds"}
+      - record: inferenceops:vllm_ttft_seconds:p95
+        expr: |
+          (
+            histogram_quantile(
+              0.95,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:time_to_first_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:time_to_first_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:time_to_first_token_seconds"}
+      - record: inferenceops:vllm_ttft_seconds:p99
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:time_to_first_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:time_to_first_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:time_to_first_token_seconds"}
+
+      - record: inferenceops:vllm_itl_seconds:p50
+        expr: |
+          (
+            histogram_quantile(
+              0.50,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:inter_token_latency_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:inter_token_latency_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:inter_token_latency_seconds"}
+      - record: inferenceops:vllm_itl_seconds:p95
+        expr: |
+          (
+            histogram_quantile(
+              0.95,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:inter_token_latency_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:inter_token_latency_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:inter_token_latency_seconds"}
+      - record: inferenceops:vllm_itl_seconds:p99
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:inter_token_latency_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:inter_token_latency_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:inter_token_latency_seconds"}
+
+      - record: inferenceops:vllm_tpot_seconds:p50
+        expr: |
+          (
+            histogram_quantile(
+              0.50,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:request_time_per_output_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:request_time_per_output_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:request_time_per_output_token_seconds"}
+      - record: inferenceops:vllm_tpot_seconds:p95
+        expr: |
+          (
+            histogram_quantile(
+              0.95,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:request_time_per_output_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:request_time_per_output_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:request_time_per_output_token_seconds"}
+      - record: inferenceops:vllm_tpot_seconds:p99
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:request_time_per_output_token_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:request_time_per_output_token_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )
+          unless on(environment,target_id,source_kind)
+            inferenceops:histogram_incomplete{metric="vllm:request_time_per_output_token_seconds"}
+
+      - record: inferenceops:vllm_e2e_latency_seconds:p95
+        expr: |
+          (
+            histogram_quantile(
+              0.95,
+              sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind, le) (
+                rate(vllm:e2e_request_latency_seconds_bucket{engine="vllm"}[5m])
+              )
+            ) >= 0
+          )
+          and on (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+            sum by (environment, service_id, deployment_id, target_id, target_kind, compatibility_profile, host_id, engine, engine_instance_id, model_alias, source_kind) (
+              rate(vllm:e2e_request_latency_seconds_count{engine="vllm"}[5m])
+            ) > 0
+          )

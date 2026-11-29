@@ -64,6 +64,28 @@ targets:
       queue_for: 2m
       missing_for: 2m
 
+  - id: demo-vllm-01
+    service_id: demo-generation
+    deployment_id: demo-vllm-deployment
+    engine: vllm
+    engine_instance_id: demo-vllm-process-01
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-vllm-model
+    host_id: demo-host
+    compatibility_profile: vllm-v1-0-11-2-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/vllm/01/metrics
+    gpu_bindings:
+      - gpu_uuid: GPU-00000000-0000-4000-8000-000000000002
+        relation: exclusive
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m
+      missing_for: 30s
+
 gpu_exporters:
   - id: demo-dcgm-current
     host_id: demo-host

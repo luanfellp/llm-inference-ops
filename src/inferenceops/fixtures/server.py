@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from inferenceops.fixtures.dcgm import DcgmSimulator
 from inferenceops.fixtures.simulator import LlamaCppSimulator
+from inferenceops.fixtures.vllm import VllmSimulator
 
 log = logging.getLogger("fixture-server")
 
@@ -126,10 +127,17 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--instances", default="01,02")
     ap.add_argument("--scenario", default="healthy")
+    ap.add_argument("--vllm-instances", default="")
     ap.add_argument("--dcgm", metavar="ID:VERSION:UUID_LABEL:UUIDS", action="append", default=[])
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    extra_sims: dict[tuple[str, str], Simulator] = {}
+    vllm_ids = args.vllm_instances.split(",") if args.vllm_instances else []
+    if "" in vllm_ids or len(vllm_ids) != len(set(vllm_ids)):
+        ap.error("--vllm-instances must contain distinct, non-empty IDs")
+    extra_sims: dict[tuple[str, str], Simulator] = {
+        ("vllm", name): VllmSimulator(phase=i * 17.0)
+        for i, name in enumerate(vllm_ids)
+    }
     for endpoint in args.dcgm:
         try:
             name, version, uuid_label, uuids = endpoint.split(":", maxsplit=3)
