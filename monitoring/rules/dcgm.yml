@@ -1,0 +1,132 @@
+# Recording rules for NVIDIA dcgm-exporter profiles dcgm-4-8-4-demo-v1 and dcgm-4-9-0-demo-v1.
+# GENERATED from inferenceops.fixtures.dcgm.FAMILIES (names/units pinned to upstream tags).
+# - Normalize both exporter versions to SI units: bytes, ratio 0-1, celsius, watts, hertz.
+#   `A or B` prefers the 4.9.0 name, so an exporter upgrade keeps one continuous series.
+# - Identity is per physical GPU (gpu_uuid) + host/source labels added at scrape; GPUs are never
+#   summed here. No zero-filling: an absent family yields an absent series.
+# - Counters (energy, throttle time, remaps, PCIe, XID count) use rate()/increase() per series
+#   before aggregation, so driver reloads (counter resets) never produce negative values.
+groups:
+  - name: inferenceops_dcgm
+    rules:
+      # --- memory (bytes)
+      - record: inferenceops:gpu_memory_used_bytes
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_USED_BYTES)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_USED * 1048576)
+      - record: inferenceops:gpu_memory_free_bytes
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_FREE_BYTES)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_FREE * 1048576)
+      - record: inferenceops:gpu_memory_reserved_bytes
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_RESERVED_BYTES)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_FB_RESERVED * 1048576)
+      - record: inferenceops:gpu_memory_used_ratio
+        expr: |
+          inferenceops:gpu_memory_used_bytes
+          /
+          (inferenceops:gpu_memory_used_bytes + inferenceops:gpu_memory_free_bytes)
+      # --- utilization (ratio 0-1)
+      - record: inferenceops:gpu_utilization_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_GPU_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_GPU_UTIL * 0.01)
+      - record: inferenceops:gpu_memory_copy_utilization_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEMORY_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEM_COPY_UTIL * 0.01)
+      - record: inferenceops:gpu_sm_active_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_SM_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_SM_ACTIVE)
+      - record: inferenceops:gpu_dram_active_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_DRAM_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_DRAM_ACTIVE)
+      - record: inferenceops:gpu_tensor_active_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_TENSOR_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_PIPE_TENSOR_ACTIVE)
+      - record: inferenceops:gpu_graphics_engine_active_ratio
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_PROF_GR_ENGINE_ACTIVE)
+      # --- thermal / power / clocks
+      - record: inferenceops:gpu_temperature_celsius
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_GPU_TEMP_CELSIUS)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_GPU_TEMP)
+      - record: inferenceops:gpu_memory_temperature_celsius
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEMORY_TEMP_CELSIUS)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEMORY_TEMP)
+      - record: inferenceops:gpu_power_watts
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_BOARD_POWER_WATTS)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_POWER_USAGE)
+      - record: inferenceops:gpu_energy_watts:rate5m
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_GPU_ENERGY_JOULES_TOTAL[5m]))
+          or
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION[5m]) * 0.001)
+      - record: inferenceops:gpu_sm_clock_hertz
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_SM_CLOCK_HERTZ)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_SM_CLOCK * 1000000)
+      - record: inferenceops:gpu_memory_clock_hertz
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEMORY_CLOCK_HERTZ)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_MEM_CLOCK * 1000000)
+      # --- throttling (fraction of wall time throttled, 0-1; opt-in upstream)
+      - record: inferenceops:gpu_power_throttle_ratio:rate5m
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_GPU_POWER_THROTTLE_SECONDS_TOTAL[5m]))
+          or
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_POWER_VIOLATION[5m]) * 1e-09)
+      - record: inferenceops:gpu_thermal_throttle_ratio:rate5m
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL[5m]))
+          or
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_THERMAL_VIOLATION[5m]) * 1e-09)
+      # --- reliability
+      - record: inferenceops:gpu_xid_code
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_XID_ERROR)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_XID_ERRORS)
+      - record: inferenceops:gpu_xid_errors:increase10m
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu, xid) (increase(DCGM_EXP_XID_ERRORS_TOTAL[10m]))
+      - record: inferenceops:gpu_row_remap_failed
+        expr: |
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_ROW_REMAP_FAILED)
+          or
+          max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_ROW_REMAP_FAILURE)
+      - record: inferenceops:gpu_row_remap_uncorrectable:increase1h
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (increase(DCGM_FI_DEV_ROW_REMAP_UNCORRECTABLE_TOTAL[1h]))
+          or
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (increase(DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS[1h]))
+      - record: inferenceops:gpu_ecc_dbe_volatile:increase1h
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (increase(DCGM_FI_DEV_ECC_DBE_VOL_TOTAL[1h]))
+      - record: inferenceops:gpu_pcie_replay:rate5m
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_PCIE_REPLAY_TOTAL[5m]))
+          or
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (rate(DCGM_FI_DEV_PCIE_REPLAY_COUNTER[5m]))
