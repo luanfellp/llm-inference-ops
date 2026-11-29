@@ -1,0 +1,32 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  offline-and-demo:
+    # No GPU, no API key, no access to any real server.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.0"
+      - run: uv sync --frozen
+      - name: Offline tests (ruff, pytest, dashboards, promtool check + unit tests)
+        run: make test
+      - name: Render is deterministic
+        run: make render-check
+      - name: Demo up
+        run: make demo-up
+      - name: Integration smoke tests
+        run: make test-integration
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --env-file build/demo/compose.env logs --no-color --tail=200
+      - name: Teardown
+        if: always()
+        run: make demo-clean

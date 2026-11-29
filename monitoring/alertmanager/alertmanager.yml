@@ -1,0 +1,10 @@
+# Demo Alertmanager: groups alerts locally, notifies nobody.
+# Real environments must route to the team's existing channel, defined by its owner.
+route:
+  receiver: local-null
+  group_by: [alertname, environment, target_id]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+receivers:
+  - name: local-null

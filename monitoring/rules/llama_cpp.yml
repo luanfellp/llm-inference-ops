@@ -1,0 +1,32 @@
+# Recording rules for profile llama-cpp-demo-v1 (and future llama.cpp profiles once validated).
+# rate() is applied per series BEFORE sum(); identity labels are preserved so demo (synthetic)
+# and native data never merge. No zero-filling: absence stays absent.
+groups:
+  - name: inferenceops_llama_cpp
+    rules:
+      - record: inferenceops:output_tokens_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, engine_instance_id, engine, model_alias, source_kind) (
+            rate(llamacpp:tokens_predicted_total[5m])
+          )
+      - record: inferenceops:output_tokens_per_second:rate1m
+        expr: |
+          sum by (environment, service_id, deployment_id, engine_instance_id, engine, model_alias, source_kind) (
+            rate(llamacpp:tokens_predicted_total[1m])
+          )
+      # Prompt tokens processed by the engine; cache semantics not validated (see contract).
+      - record: inferenceops:prompt_processed_tokens_per_second:rate5m
+        expr: |
+          sum by (environment, service_id, deployment_id, engine_instance_id, engine, model_alias, source_kind) (
+            rate(llamacpp:prompt_tokens_total[5m])
+          )
+      - record: inferenceops:requests_active
+        expr: |
+          sum by (environment, service_id, deployment_id, engine_instance_id, engine, model_alias, source_kind) (
+            llamacpp:requests_processing
+          )
+      - record: inferenceops:requests_waiting
+        expr: |
+          sum by (environment, service_id, deployment_id, engine_instance_id, engine, model_alias, source_kind) (
+            llamacpp:requests_deferred
+          )

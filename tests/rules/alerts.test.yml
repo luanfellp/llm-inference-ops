@@ -1,0 +1,160 @@
+# promtool unit tests. Requires `make render` (reads build/demo/generated).
+rule_files:
+- ../../monitoring/rules/llama_cpp.yml
+- ../../monitoring/alerts/inferenceops.yml
+- ../../build/demo/generated/inventory.yml
+evaluation_interval: 15s
+tests:
+- name: scrape failure fires after 2m and resolves on recovery
+  interval: 15s
+  input_series:
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x4 0x15 1x20
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: 1x40
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: MetricsScrapeFailed
+    exp_alerts: []
+  - eval_time: 3m30s
+    alertname: MetricsScrapeFailed
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        service_id: coding-assistant
+        deployment_id: demo-configuration-01
+        engine: llama_cpp
+        engine_instance_id: demo-llama-process-01
+        model_alias: demo-model
+        host_id: demo-host
+        source_kind: synthetic
+        target_id: demo-llama-01
+        job: inferenceops-demo-llama-01
+        severity: warning
+      exp_annotations:
+        summary: Scrape of demo-llama-01 failing
+        description: Prometheus cannot collect metrics from demo-llama-01 (synthetic). This is a telemetry failure; it does NOT prove the inference service is down. Derived rates may still show stale history.
+        runbook_url: docs/runbooks/no-data.md
+  - eval_time: 6m
+    alertname: MetricsScrapeFailed
+    exp_alerts: []
+- name: expected target missing from Prometheus
+  interval: 15s
+  input_series:
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ExpectedTargetMissing
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: ExpectedTargetMissing
+    exp_alerts:
+    - exp_labels:
+        job: inferenceops-demo-llama-02
+        engine_instance_id: demo-llama-process-02
+        environment: demo
+        target_id: demo-llama-02
+        service_id: coding-assistant
+        source_kind: synthetic
+        severity: warning
+      exp_annotations:
+        summary: Inventory target demo-llama-02 is not being scraped by Prometheus
+        description: Target declared in the inventory has no `up` series. Check the rendered config was applied. This is a telemetry problem, not evidence of an inference outage.
+        runbook_url: docs/runbooks/no-data.md
+- name: required family missing while scrape succeeds
+  interval: 15s
+  input_series:
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x20
+  - series: llamacpp:prompt_tokens_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x20
+  - series: llamacpp:requests_processing{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x20
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 3m
+    alertname: RequiredMetricMissing
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        service_id: coding-assistant
+        deployment_id: demo-configuration-01
+        engine: llama_cpp
+        engine_instance_id: demo-llama-process-01
+        model_alias: demo-model
+        host_id: demo-host
+        source_kind: synthetic
+        target_id: demo-llama-01
+        job: inferenceops-demo-llama-01
+        severity: warning
+        metric: llamacpp:tokens_predicted_total
+      exp_annotations:
+        summary: 'demo-llama-01: scrape OK but required family llamacpp:tokens_predicted_total is absent'
+        description: Profile llama-cpp-demo-v1 requires llamacpp:tokens_predicted_total. Possible build or flag change; derived panels for it are unavailable.
+        runbook_url: docs/runbooks/no-data.md
+- name: persistent queue fires only above threshold for the configured duration
+  interval: 15s
+  input_series:
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 0x4 20x20
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: 3x24
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: PersistentQueue
+    exp_alerts: []
+  - eval_time: 4m
+    alertname: PersistentQueue
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        service_id: coding-assistant
+        deployment_id: demo-configuration-01
+        engine_instance_id: demo-llama-process-01
+        engine: llama_cpp
+        model_alias: demo-model
+        source_kind: synthetic
+        target_id: demo-llama-01
+        severity: warning
+      exp_annotations:
+        summary: 'demo-llama-01: 20 requests waiting for more than 2m'
+        description: Queue above configured threshold. Investigate demand, context length and concurrency before concluding on capacity.
+        runbook_url: docs/runbooks/queue-latency.md
+- name: idle (zero throughput, zero queue) raises nothing
+  interval: 15s
+  input_series:
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 1x40
+  - series: up{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: 1x40
+  - series: llamacpp:prompt_tokens_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: '0x40'
+  - series: llamacpp:prompt_tokens_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: '0x40'
+  - series: llamacpp:requests_processing{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: '0x40'
+  - series: llamacpp:requests_processing{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: '0x40'
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: '0x40'
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: '0x40'
+  - series: llamacpp:tokens_predicted_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: '0x40'
+  - series: llamacpp:tokens_predicted_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: '0x40'
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: MetricsScrapeFailed
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: ExpectedTargetMissing
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: RequiredMetricMissing
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: PersistentQueue
+    exp_alerts: []

@@ -1,0 +1,9 @@
+# SYNTHETIC FIXTURE - negative case: tokens_predicted_total exposed as gauge (incompatible)
+# TYPE llamacpp:prompt_tokens_total counter
+llamacpp:prompt_tokens_total 1000
+# TYPE llamacpp:tokens_predicted_total gauge
+llamacpp:tokens_predicted_total 42
+# TYPE llamacpp:requests_processing gauge
+llamacpp:requests_processing 1
+# TYPE llamacpp:requests_deferred gauge
+llamacpp:requests_deferred 0

@@ -1,0 +1,44 @@
+# Architecture Decision Records
+
+| ADR | Decisão | Motivo | Rever quando |
+|---|---|---|---|
+| ADR-001 | Prometheus + Grafana | Coleta e visualização já resolvidas por ferramentas existentes | Requisito comprovado não atendido |
+| ADR-002 | Coleta direta por instância | Sem proxy obrigatório; preserva semântica | Ambiente expõe agregador documentado |
+| ADR-003 | Perfis de contrato por versão | Métricas mudam entre builds | Contrato upstream estabilizar |
+| ADR-004 | Demo sintética em CPU | Reprodutível sem hardware | Simulador externo reduzir manutenção |
+| ADR-005 | Sem prompts de produção | Métricas operacionais bastam | Avaliação exigir dados aprovados |
+| ADR-006 | Sonda opcional | Separa observação passiva de carga ativa | Instrumentação real disponível |
+| ADR-007 | Sem Kubernetes no P0 | Desnecessário para a primeira entrega | Ambiente exigir integração nativa |
+| ADR-008 | Sem atribuição automática de energia | Relações físicas podem ser compartilhadas | Método validado existir |
+| ADR-009 | Benchmark com ferramenta existente | Código autoral concentrado no problema | Lacuna específica justificada |
+
+## Decisões de implementação (P0)
+
+### ADR-010 — Regras por alvo geradas a partir do inventário
+`ExpectedTargetMissing`, `RequiredMetricMissing` e `PersistentQueue` são renderizadas em
+`build/<env>/generated/inventory.yml`. O inventário define o conjunto esperado (`up` sozinho não
+detecta um alvo removido da configuração) e o contrato define as famílias obrigatórias. O
+threshold de fila é por alvo.
+
+### ADR-011 — Metadados como séries de regras (`vector(1)` com labels)
+`inferenceops:target_expected` e `inferenceops:capability_status` são recording rules constantes
+geradas do inventário/contrato. Evita um exporter de metadados; o Grafana mostra a matriz de
+capacidades e "esperado × coletado" sem serviço extra. Cardinalidade: 1 série por alvo e por
+capacidade de perfil.
+
+### ADR-012 — Dashboards gerados em Python, JSON versionado
+`src/inferenceops/render/dashboards.py` gera o JSON commitado. Garante filtros, unidades e
+`noValue` consistentes e permite testar que nenhuma query faz zero-fill e que `source_kind` é
+seleção única (impede somar synthetic + native). Teste falha se o JSON estiver desatualizado.
+
+### ADR-013 — Simulador avança por relógio, não por scrape
+O estado só muda em `advance(dt)`; renderizar não altera contadores. Taxa simulada independe do
+intervalo de scrape (spec §16.3). Servidor stdlib-only, imagem sem dependências.
+
+### ADR-014 — Portas de host 1xxxx na demo
+Padrões 13000/19090/19093/18080, configuráveis por env. Quem trabalha com infraestrutura
+frequentemente já tem Grafana/Prometheus em 3000/9090 (foi o caso no primeiro ambiente de teste).
+
+### ADR-015 — Allowlist de famílias no scrape
+`metric_relabel_configs: keep` com as famílias do contrato: controla cardinalidade e exposição. Uma
+família nova da engine não aparece até o contrato incluí-la (decisão consciente).

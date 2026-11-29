@@ -1,0 +1,437 @@
+{
+  "uid": "inferenceops-engine-detail",
+  "title": "InferenceOps · Engine Detail (llama.cpp)",
+  "description": "Per-instance native llama.cpp series.",
+  "tags": [
+    "inferenceops"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, environment)",
+          "refId": "var-environment"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service_id",
+        "label": "service_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, service_id)",
+          "refId": "var-service_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "deployment_id",
+        "label": "deployment_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, deployment_id)",
+          "refId": "var-deployment_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "engine_instance_id",
+        "label": "engine_instance_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, engine_instance_id)",
+          "refId": "var-engine_instance_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "engine",
+        "label": "engine",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, engine)",
+          "refId": "var-engine"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "model_alias",
+        "label": "model_alias",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, model_alias)",
+          "refId": "var-model_alias"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source_kind",
+        "label": "source_kind",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, source_kind)",
+          "refId": "var-source_kind"
+        },
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Read me",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Source kind: `$source_kind`.** When it is `synthetic`, every value comes from the demo fixture server: it proves the observability chain, not LLM performance. Native, synthetic, probe and benchmark data are never mixed in one panel. Native llama.cpp series per instance, for diagnosis."
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Generated tokens (1m vs 5m rate)",
+      "description": "1m is noisier and needs ≥2 samples in the window; 5m is the operational view.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:output_tokens_per_second:rate1m{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} 1m",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:output_tokens_per_second:rate5m{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} 5m",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "suffix: tok/s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Native gauge: llamacpp:predicted_tokens_seconds",
+      "description": "Engine-defined window; reset on each /metrics read in current llama.cpp master [R02]. Shown raw — never rate()'d, not comparable to the counter-derived rate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "llamacpp:predicted_tokens_seconds{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "suffix: tok/s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Time spent: prompt vs generation (s per s)",
+      "description": "rate of llamacpp:prompt_seconds_total and tokens_predicted_seconds_total. Diagnostic only.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(llamacpp:prompt_seconds_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}[5m])",
+          "legendFormat": "{{engine_instance_id}} prompt",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(llamacpp:tokens_predicted_seconds_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}[5m])",
+          "legendFormat": "{{engine_instance_id}} generation",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Busy slots per decode (native)",
+      "description": "llamacpp:n_busy_slots_per_decode — engine-specific diagnostic.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "llamacpp:n_busy_slots_per_decode{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Raw counters (resets visible)",
+      "description": "Counters drop to 0 on process restart; rate() handles resets.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "llamacpp:tokens_predicted_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} predicted",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "llamacpp:prompt_tokens_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} prompt",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ],
+  "links": [
+    {
+      "title": "InferenceOps",
+      "type": "dashboards",
+      "tags": [
+        "inferenceops"
+      ],
+      "asDropdown": true
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

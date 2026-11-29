@@ -1,0 +1,458 @@
+{
+  "uid": "inferenceops-telemetry-compat",
+  "title": "InferenceOps · Telemetry & Compatibility",
+  "description": "Is data fresh, supported and backed by a known contract?",
+  "tags": [
+    "inferenceops"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, environment)",
+          "refId": "var-environment"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service_id",
+        "label": "service_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, service_id)",
+          "refId": "var-service_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "deployment_id",
+        "label": "deployment_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, deployment_id)",
+          "refId": "var-deployment_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "engine_instance_id",
+        "label": "engine_instance_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, engine_instance_id)",
+          "refId": "var-engine_instance_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "engine",
+        "label": "engine",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, engine)",
+          "refId": "var-engine"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "model_alias",
+        "label": "model_alias",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, model_alias)",
+          "refId": "var-model_alias"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source_kind",
+        "label": "source_kind",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected, source_kind)",
+          "refId": "var-source_kind"
+        },
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Read me",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Source kind: `$source_kind`.** When it is `synthetic`, every value comes from the demo fixture server: it proves the observability chain, not LLM performance. Native, synthetic, probe and benchmark data are never mixed in one panel. Use this board to tell *unsupported by the engine* apart from *broken integration*."
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Target collection state",
+      "description": "Expected (inventory) joined with up. NOT DISCOVERED = in inventory but Prometheus has no up series for it.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(inferenceops:target_expected{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"} * on(target_id) group_left() up{job=~\"inferenceops-.*\"}) or (inferenceops:target_expected{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"} * -1)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "SCRAPE OK",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "SCRAPE FAILED",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "NOT DISCOVERED",
+                  "color": "orange",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "Value": "state"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Capability matrix (engine × capability)",
+      "description": "Generated from contracts/<engine>/<profile>.yaml. Status is the contract declaration; current presence is checked by RequiredMetricMissing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:capability_status{engine=~\"$engine\"}",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Native families present now (per target)",
+      "description": "Families kept by the allowlist and seen in the latest scrape.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (target_id, __name__) ({__name__=~\"llamacpp:.+\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Scrape duration",
+      "description": "scrape_duration_seconds per target.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "scrape_duration_seconds{job=~\"inferenceops-.*\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{target_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Samples kept after allowlist",
+      "description": "scrape_samples_post_metric_relabeling — cardinality watch.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "scrape_samples_post_metric_relabeling{job=~\"inferenceops-.*\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{target_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ],
+  "links": [
+    {
+      "title": "InferenceOps",
+      "type": "dashboards",
+      "tags": [
+        "inferenceops"
+      ],
+      "asDropdown": true
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

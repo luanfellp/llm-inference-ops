@@ -1,0 +1,128 @@
+# InferenceOps
+
+Observability package for LLM inference serving: **metric contracts per engine build, Prometheus
+rules and alerts with tests, provisioned Grafana dashboards, and a CPU-only demo.** First engine:
+llama.cpp (`llama-server`). Next: vLLM.
+
+> **Status (2026-11-28):** P0 demo implemented and tested locally. **No real engine has been
+> homologated** — the only profile, `llama-cpp-demo-v1`, is validated against this repo's
+> synthetic fixture server. Every number in the demo is artificial. See
+> [docs/compatibility.md](docs/compatibility.md).
+
+## Why
+
+"The model is slow" can mean queueing, prompt processing, generation, or the network path. A
+dashboard that shows `0` when a scrape fails, sums duplicated workers, or labels a native gauge
+as TTFT is worse than no dashboard. InferenceOps focuses on:
+
+- **Contracts** — each native family has type, unit, scope, population, and aggregation rules
+  (`contracts/`). Unsupported capabilities (e.g. TTFT on llama.cpp) are declared, not invented.
+- **Absence ≠ zero** — no `or vector(0)`; "no data", "scrape failed", "not discovered" and
+  "measured zero" are distinct.
+- **Inventory as source of truth** — expected targets come from `config/*.yaml`, so a vanished
+  target alerts even though `up` no longer exists.
+- **Provenance** — `source_kind` (`native` / `synthetic` / `probe` / `benchmark`) is a
+  single-select filter; synthetic and native data never sum together.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  INV["config/*.yaml<br/>inventory"] --> R["inferenceops render"]
+  CON["contracts/*/*.yaml"] --> R
+  R --> PC["build/&lt;env&gt;/prometheus.yml<br/>+ generated rules"]
+  F["fixture-server (demo)<br/>or llama-server /metrics"] -->|scrape| P["Prometheus"]
+  PC --> P
+  SR["monitoring/rules + alerts"] --> P
+  P --> G["Grafana (provisioned)"]
+  P --> A["Alertmanager (local, no notifications)"]
+```
+
+The monitored application talks to the engine exactly as before; InferenceOps is never a proxy.
+
+## Quickstart (no GPU, no model, no API key)
+
+Requirements: Docker with Compose v2, GNU make, [uv](https://docs.astral.sh/uv/) ≥ 0.13, internet
+on first run (images + Python packages).
+
+```bash
+make bootstrap
+```
+
+```bash
+make test
+```
+
+```bash
+make demo-up
+```
+
+| Service | URL |
+|---|---|
+| Grafana (anonymous viewer; admin/admin) | http://127.0.0.1:13000 |
+| Prometheus | http://127.0.0.1:19090 |
+| Alertmanager | http://127.0.0.1:19093 |
+| Fixture control | http://127.0.0.1:18080/control/state |
+
+Ports default to 1xxxx so they don't collide with an existing Grafana/Prometheus; override with
+`INFERENCEOPS_{GRAFANA,PROMETHEUS,ALERTMANAGER,FIXTURE}_PORT` (see `.env.example`).
+
+Switch scenarios (`healthy`, `idle`, `queue_pressure`, `scrape_failure`, `process_restart`,
+`missing_metric`), optionally for one instance:
+
+```bash
+make demo-scenario SCENARIO=queue_pressure INSTANCE=01
+```
+
+```bash
+make test-integration
+```
+
+```bash
+make demo-down
+```
+
+Without make: `uv run inferenceops render --config config/demo.yaml --output build/demo`, then
+`docker compose --env-file build/demo/compose.env up -d --build --wait`.
+
+Walkthrough: [docs/demo-script.md](docs/demo-script.md).
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `make validate` | Schema + cross-checks of the inventory and contracts (offline) |
+| `make render` | Render `build/<env>/` (Prometheus config, inventory rules, retention env), prints diff |
+| `make render-check` | Fail if `build/<env>/` is stale |
+| `make dashboards` | Regenerate `monitoring/grafana/dashboards/*.json` |
+| `make test` | ruff, pytest, dashboard freshness, `promtool check`, `promtool test rules` |
+| `make test-integration` | Smoke tests against the running demo |
+| `uv run inferenceops inspect-fixture FILE --profile P` | Check a `/metrics` snapshot against a contract |
+
+`CONFIG=config/real.yaml ENV_NAME=real make render` renders a real inventory; it never contacts
+the target. Applying it to a monitoring stack is a separate, manual step.
+
+## Observed resource use (demo)
+
+Measured once on a WSL2 host (16 vCPU, 16 GB), idle steady state after startup:
+Grafana ≈ 96 MiB, Prometheus ≈ 24 MiB, fixture server ≈ 33 MiB, Alertmanager ≈ 15 MiB
+(≈ 170 MiB total, CPU < 1 %). `make demo-up` took ≈ 14 s with images already pulled.
+Fixture image ≈ 177 MB. Not yet measured on a 2 vCPU / 4 GB machine.
+
+## Repository map
+
+- `config/` — `demo.yaml`, `real.example.yaml` (real copy is gitignored)
+- `contracts/llama_cpp/` — metric contract(s)
+- `src/inferenceops/` — `config` (schema), `contracts` (exposition check), `render`
+  (Prometheus + dashboards), `fixtures` (simulator + server), `cli.py`
+- `monitoring/` — recording rules, alerts, Alertmanager, Grafana provisioning + dashboards
+- `tests/` — pytest, `tests/rules/*.test.yml` (promtool), `tests/integration/`
+- `docs/` — environment discovery, compatibility, runbooks, ADRs, demo script
+- `TASKS.md` — backlog status with evidence
+
+## Limitations
+
+- Only synthetic data. Family names follow llama-server docs at an **unpinned** master revision.
+- No server TTFT/TPOT/KV cache for llama.cpp; no client-side probe yet (P1).
+- No GPU telemetry (hardware vendor unknown); no vLLM profile yet.
+- Thresholds (queue > 8 for 2 m in the demo) are examples, not tuned on a baseline.

@@ -1,0 +1,58 @@
+# Template for a real environment. Copy to config/real.yaml (gitignored) and fill ONLY with
+# values observed during discovery (docs/environment-discovery.md). Unknown -> leave a TODO and
+# do not render. Rendering this file does not contact the target; applying it is a separate step.
+schema_version: "1.0"
+environment: lab            # lab | production
+
+monitoring:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+  evaluation_interval: 15s
+  retention_time: 7d
+  retention_size: 5GB
+  allowed_metric_hosts:
+    - TODO-metrics-host     # management-network hostname of each llama-server instance
+
+safety:
+  allow_inference_requests: false
+  allow_model_loading: false
+  allow_runtime_mutations: false
+
+targets:
+  - id: TODO-target-id                       # e.g. llama-01 (lowercase, [a-z0-9-])
+    service_id: TODO-service
+    deployment_id: TODO-deployment
+    engine: llama_cpp
+    engine_instance_id: TODO-instance
+    engine_revision: TODO-observed-build-commit  # from `llama-server --version`, observed
+    model_alias: TODO-alias
+    model_revision: TODO-artifact-hash
+    quantization: TODO
+    host_id: TODO-host
+    # A real target needs a profile validated against a sanitized snapshot of THAT build
+    # (LIVE-01). The demo profile is synthetic and will be refused for source_kind=native.
+    compatibility_profile: TODO-llama-cpp-bXXXX
+    validation_level: fixture-tested
+    source_kind: native
+    metric_scope: replica
+    metrics:
+      url: https://TODO-metrics-host:8080/metrics
+      router_mode: false        # confirm; router mode + autoload is refused
+      autoload_allowed: false
+      authentication:
+        credentials_file: /etc/prometheus/secrets/llama-metrics-token
+      tls:
+        ca_file: /etc/prometheus/secrets/ca.pem
+    gpu_bindings:               # only with observed UUIDs; never assume 1 GPU = 1 model
+      - gpu_uuid: TODO-GPU-UUID
+        relation: exclusive
+    alerting:
+      queue_waiting_threshold: 10   # example; tune after baseline (PILOT-01)
+      queue_for: 5m
+      missing_for: 2m
+
+active_probes:
+  enabled: false
+
+benchmarks:
+  enabled: false

@@ -1,0 +1,118 @@
+# Metric contract for the llama.cpp demo profile.
+# validation_level=synthetic: this profile has ONLY been exercised against the synthetic fixture
+# server in this repository. It is NOT a homologation of any real llama.cpp build.
+# Family names follow the llama-server documentation [R01] and implementation [R02] read at
+# master; that is a moving reference and must be pinned to a commit during LIVE-01.
+profile_id: llama-cpp-demo-v1
+engine: llama_cpp
+validation_level: synthetic
+source_revision: synthetic-fixture-v1
+reference_revision: "llama.cpp master docs (unpinned) — pin during LIVE-01"
+fixture_kind: synthetic
+notes:
+  - Throughput gauges (predicted_tokens_seconds) are reset by llama-server on each /metrics read
+    in current master [R02]; a single scrape path per instance is mandatory.
+  - Router mode and autoload are part of the contract; this profile assumes a single-model
+    instance (router_mode=false).
+
+families:
+  - metric_id: generated_output_tokens
+    name: llamacpp:tokens_predicted_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: generation_processed_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative generated (decode) tokens.
+
+  - metric_id: prompt_processed_tokens
+    name: llamacpp:prompt_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prompt_tokens_computed_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: >-
+      Prompt tokens processed. Cache-reuse semantics are NOT validated against a real build;
+      do not interpret as logical input tokens.
+
+  - metric_id: requests_active
+    name: llamacpp:requests_processing
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_in_slots
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Requests currently being processed.
+
+  - metric_id: requests_waiting
+    name: llamacpp:requests_deferred
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_deferred_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Requests waiting for a free slot.
+
+  - metric_id: prompt_seconds
+    name: llamacpp:prompt_seconds_total
+    type: counter
+    unit: second
+    measurement_point: server
+    population: prompt_processing_time
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Diagnostic only.
+
+  - metric_id: generation_seconds
+    name: llamacpp:tokens_predicted_seconds_total
+    type: counter
+    unit: second
+    measurement_point: server
+    population: generation_time
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Diagnostic only.
+
+  - metric_id: native_generation_speed
+    name: llamacpp:predicted_tokens_seconds
+    type: gauge
+    unit: token_per_second
+    measurement_point: server
+    population: engine_internal_window
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Native gauge with engine-defined window. Never apply rate().
+
+  - metric_id: busy_slots_per_decode
+    name: llamacpp:n_busy_slots_per_decode
+    type: gauge
+    unit: slot
+    measurement_point: server
+    population: engine_internal
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Engine-specific diagnostic.
+
+capabilities:
+  - {id: output_throughput, status: supported, source: generated_output_tokens}
+  - {id: prompt_throughput, status: supported, source: prompt_processed_tokens,
+     limitation: "cache semantics unvalidated"}
+  - {id: requests_active, status: supported, source: requests_active}
+  - {id: requests_waiting, status: supported, source: requests_waiting}
+  - {id: server_ttft, status: unsupported, limitation: "no TTFT histogram in this profile"}
+  - {id: server_tpot, status: unsupported, limitation: "no TPOT histogram in this profile"}
+  - {id: kv_cache_usage, status: unsupported, limitation: "not exposed in this profile"}
+  - {id: client_first_content, status: unsupported, limitation: "requires probe (PROBE-01, P1)"}

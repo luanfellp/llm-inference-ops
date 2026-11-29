@@ -1,0 +1,72 @@
+# TASKS — InferenceOps
+
+Estados: não iniciada · em andamento · bloqueada · concluída (= verificada, não só escrita).
+Última atualização: 2026-11-28.
+
+## P0
+
+### DISC-01 — Descoberta e limites · **concluída (como formulário)**
+- Arquivos: `docs/environment-discovery.md` (modelo público); a ficha preenchida fica em
+  `docs/environment-discovery.private.md`, fora do Git.
+- Resultado: formulário genérico pronto; nenhum dado de ambiente real entra no repositório.
+- Limitação: nenhuma informação real coletada. Não bloqueia a demo.
+- Próximo: preencher quando houver acesso de consulta autorizado → LIVE-01.
+
+### FOUND-01 — Base reproduzível · **concluída**
+- Arquivos: `pyproject.toml`, `uv.lock`, `Makefile`, `compose.yaml`, `Dockerfile.fixtures`, `.gitignore`, `.env.example`
+- Versões: Python 3.12, uv 0.13.0; imagens fixadas por tag+digest — prometheus v3.5.0,
+  alertmanager v0.28.1, grafana 12.0.2, python 3.12-slim.
+- Comandos: `uv lock`, `uv sync`, `make demo-up` (≈14 s com imagens locais).
+- Limitação: não testado em host limpo nem em máquina 2 vCPU/4 GB; CI do GitHub escrito mas **não executado**.
+
+### CONTRACT-01 — Inventário e contrato llama.cpp · **concluída (nível synthetic)**
+- Arquivos: `src/inferenceops/config/models.py`, `contracts/llama_cpp/llama-cpp-demo-v1.yaml`,
+  `src/inferenceops/contracts/__init__.py`, `config/demo.yaml`, `config/real.example.yaml`, `docs/compatibility.md`
+- Testes: `tests/test_config.py` (17 casos negativos/positivos), `tests/test_contracts.py`.
+- Limitação: nomes de famílias da doc llama.cpp master **não fixada**; semântica de cache do prompt
+  não validada; correspondência model_alias × identidade nativa não verificável sem engine real.
+- Pendência: JSON Schema exportado em `config/schemas/` não gerado (Pydantic é a fonte).
+
+### DEMO-01 — Fixtures e cenários · **concluída**
+- Arquivos: `src/inferenceops/fixtures/{simulator,server}.py`, `fixtures/synthetic/incompatible_type.prom`, `fixtures/provenance/README.md`
+- Cenários: healthy, idle, queue_pressure, scrape_failure, process_restart, missing_metric
+  (+ incompatible_type offline). duplicate_worker/histogram_change: adiados para perfis que os usem.
+- Testes: `tests/test_simulator.py` (leitura não altera estado; determinismo; reset; fila).
+
+### SCRAPE-01 — Coleta Prometheus · **concluída**
+- Arquivos: `src/inferenceops/render/__init__.py`, `build/demo/*` (gerado)
+- Evidência: `promtool check config` OK; integração: 2 alvos `up==1`, `scrape_failure` → `up==0` em <60 s.
+- Decisões: um job por alvo, allowlist de famílias, `follow_redirects: false`, labels de identidade.
+
+### RULES-01 — Regras e alertas · **concluída**
+- Arquivos: `monitoring/rules/llama_cpp.yml`, `monitoring/alerts/inferenceops.yml`, regras geradas
+- Testes: `tests/rules/recording.test.yml` (taxa, reset sem taxa negativa, zero medido, ausência ≠ 0),
+  `tests/rules/alerts.test.yml` (scrape falho + recuperação, alvo esperado ausente, família
+  obrigatória ausente, fila persistente, ociosidade sem alertas). `promtool test rules`: SUCCESS.
+
+### DASH-01 — Grafana · **concluída (validação visual parcial)**
+- Arquivos: `src/inferenceops/render/dashboards.py`, `monitoring/grafana/**`
+- Dashboards: Serving Overview, Telemetry & Compatibility, Engine Detail (llama.cpp).
+- Evidência: teste de integração confirma provisionamento + datasource OK; testes offline garantem
+  ausência de zero-fill e `source_kind` seleção única.
+- Limitação: sem inspeção visual automatizada (sem navegador no ambiente); capturas não commitadas.
+
+### QA-01 — CI e aceite integrado · **em andamento**
+- Feito: `make test` e `make test-integration` passam localmente (38 pytest + 2 suites promtool + 7 integração,
+  incluindo validação de todas as queries dos dashboards no Prometheus).
+- Aceite manual na demo (2026-11-28): `queue_pressure` → `PersistentQueue` no Alertmanager em ≈4 min;
+  `scrape_failure` → `MetricsScrapeFailed` e `missing_metric` → `RequiredMetricMissing` em ≈2m20s;
+  durante as falhas a taxa derivada ficou **ausente**, não zero.
+- Nota: a suíte de integração força o cenário `healthy` no início e no fim.
+- Falta: executar `.github/workflows/ci.yml` em runner limpo (requer repositório remoto).
+
+### DOC-01 — README, runbooks, demo · **concluída (local)**
+- Arquivos: `README.md`, `docs/runbooks/*`, `docs/adr/README.md`, `docs/demo-script.md`, `CLAUDE.md`
+- Regra: o repositório é público; nada que identifique um ambiente real (hosts, hardware, organização) entra nele.
+
+## P1+
+
+LIVE-01, VLLM-01, GPU-01, PROBE-01, PILOT-01 — **não iniciadas**. LIVE-01 e GPU-01 bloqueadas por
+acesso/descoberta. VLLM-01 é o próximo passo recomendado (não depende do servidor).
+
+P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.

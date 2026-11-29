@@ -1,0 +1,67 @@
+# Demo inventory: synthetic fixture server only. No real host, no GPU, no model.
+schema_version: "1.0"
+environment: demo
+
+monitoring:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+  evaluation_interval: 15s
+  retention_time: 2d
+  retention_size: 512MB
+  allowed_metric_hosts: [fixture-server]
+
+safety:
+  allow_inference_requests: false
+  allow_model_loading: false
+  allow_runtime_mutations: false
+
+targets:
+  - id: demo-llama-01
+    service_id: coding-assistant
+    deployment_id: demo-configuration-01
+    engine: llama_cpp
+    engine_instance_id: demo-llama-process-01
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-model
+    host_id: demo-host
+    compatibility_profile: llama-cpp-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/llama/01/metrics
+      router_mode: false
+      autoload_allowed: false
+    gpu_bindings: []
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m   # shortened for the demo; production default is 5m
+      missing_for: 2m
+
+  - id: demo-llama-02
+    service_id: coding-assistant
+    deployment_id: demo-configuration-01
+    engine: llama_cpp
+    engine_instance_id: demo-llama-process-02
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-model
+    host_id: demo-host
+    compatibility_profile: llama-cpp-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/llama/02/metrics
+      router_mode: false
+      autoload_allowed: false
+    gpu_bindings: []
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m
+      missing_for: 2m
+
+active_probes:
+  enabled: false
+
+benchmarks:
+  enabled: false

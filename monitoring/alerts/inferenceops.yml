@@ -1,0 +1,17 @@
+# Static alerts. Per-target alerts (ExpectedTargetMissing, RequiredMetricMissing,
+# PersistentQueue) are rendered from the inventory into build/<env>/generated/inventory.yml.
+groups:
+  - name: inferenceops_telemetry
+    rules:
+      - alert: MetricsScrapeFailed
+        expr: up{job=~"inferenceops-.*"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scrape of {{ $labels.target_id }} failing"
+          description: >-
+            Prometheus cannot collect metrics from {{ $labels.target_id }}
+            ({{ $labels.source_kind }}). This is a telemetry failure; it does NOT prove the
+            inference service is down. Derived rates may still show stale history.
+          runbook_url: docs/runbooks/no-data.md

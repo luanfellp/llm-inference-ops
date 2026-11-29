@@ -1,0 +1,51 @@
+# promtool unit tests. Requires `make render` (reads build/demo/generated).
+rule_files:
+- ../../monitoring/rules/llama_cpp.yml
+- ../../monitoring/alerts/inferenceops.yml
+- ../../build/demo/generated/inventory.yml
+evaluation_interval: 15s
+tests:
+- name: rate before sum; growth, valid zero, reset, absence
+  interval: 15s
+  input_series:
+  - series: llamacpp:tokens_predicted_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 0+600x20 12000x40
+  - series: llamacpp:tokens_predicted_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-02",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-02",job="inferenceops-demo-llama-02"}
+    values: 0+600x20 600+600x40
+  - series: llamacpp:requests_deferred{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 0x20 5x40
+  promql_expr_test:
+  - expr: round(inferenceops:output_tokens_per_second:rate5m, 0.001)
+    eval_time: 5m
+    exp_samples:
+    - labels: '{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine_instance_id="demo-llama-process-01",engine="llama_cpp",model_alias="demo-model",source_kind="synthetic"}'
+      value: 40
+    - labels: '{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine_instance_id="demo-llama-process-02",engine="llama_cpp",model_alias="demo-model",source_kind="synthetic"}'
+      value: 40
+  - expr: round(inferenceops:output_tokens_per_second:rate5m{engine_instance_id="demo-llama-process-02"}, 0.001)
+    eval_time: 6m
+    exp_samples:
+    - labels: '{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine_instance_id="demo-llama-process-02",engine="llama_cpp",model_alias="demo-model",source_kind="synthetic"}'
+      value: 40
+  - expr: round(inferenceops:output_tokens_per_second:rate5m{engine_instance_id="demo-llama-process-01"}, 0.001)
+    eval_time: 12m
+    exp_samples:
+    - labels: '{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine_instance_id="demo-llama-process-01",engine="llama_cpp",model_alias="demo-model",source_kind="synthetic"}'
+      value: 0
+  - expr: inferenceops:requests_waiting{engine_instance_id="demo-llama-process-02"}
+    eval_time: 6m
+    exp_samples: []
+  - expr: inferenceops:requests_waiting
+    eval_time: 6m
+    exp_samples:
+    - labels: inferenceops:requests_waiting{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine_instance_id="demo-llama-process-01",engine="llama_cpp",model_alias="demo-model",source_kind="synthetic"}
+      value: 5
+- name: after counters stop being exported the rate disappears instead of reading 0
+  interval: 15s
+  input_series:
+  - series: llamacpp:tokens_predicted_total{environment="demo",service_id="coding-assistant",deployment_id="demo-configuration-01",engine="llama_cpp",engine_instance_id="demo-llama-process-01",model_alias="demo-model",host_id="demo-host",source_kind="synthetic",target_id="demo-llama-01",job="inferenceops-demo-llama-01"}
+    values: 0+600x20 _x40
+  promql_expr_test:
+  - expr: inferenceops:output_tokens_per_second:rate5m
+    eval_time: 11m
+    exp_samples: []
