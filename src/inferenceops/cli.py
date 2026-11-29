@@ -84,7 +84,7 @@ def cmd_dashboards(args) -> int:
 
 
 def cmd_inspect(args) -> int:
-    contract = load_contract(args.profile, args.engine)
+    contract = load_contract(args.profile, args.exporter or args.engine or "llama_cpp")
     result = check_exposition(contract, Path(args.fixture).read_text(encoding="utf-8"))
     print(f"{result.status}: profile={contract.profile_id} present={len(result.present)}")
     for p in result.problems:
@@ -122,7 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("inspect-fixture", help="check a /metrics snapshot against a contract")
     i.add_argument("fixture")
     i.add_argument("--profile", required=True)
-    i.add_argument("--engine", default="llama_cpp")
+    provider = i.add_mutually_exclusive_group()
+    provider.add_argument("--engine", choices=("llama_cpp", "vllm"))
+    provider.add_argument("--exporter", choices=("nvidia_dcgm",))
     i.set_defaults(fn=cmd_inspect)
     demo = sub.add_parser("demo", help="control the local demo")
     dsub = demo.add_subparsers(dest="demo_cmd", required=True)

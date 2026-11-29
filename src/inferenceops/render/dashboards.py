@@ -159,14 +159,16 @@ def serving_overview() -> dict:
         panel(lay, "table", "Latency & cache capabilities for selected engines",
               "Server TTFT/TPOT and KV cache are shown only when the profile provides a valid "
               "source. llama-cpp-demo-v1 does not.",
-              [('inferenceops:capability_status{engine=~"$engine",capability=~'
+              [('inferenceops:capability_status{engine=~"$engine",source_kind="$source_kind",'
+                'capability=~'
                 '"server_ttft|server_tpot|kv_cache_usage|client_first_content"}', "")],
               instant=True, table=True, h=6,
               extra={"transformations": [{"id": "organize", "options": {
                   "excludeByName": {"Time": True, "__name__": True, "Value": True,
                                     "source_metric": True}}}]}),
         panel(lay, "table", "Firing alerts", "Links to runbooks in alert annotations.",
-              [('ALERTS{alertstate="firing",environment=~"$environment"}', "")],
+              [('ALERTS{alertstate="firing",environment=~"$environment",'
+                'source_kind="$source_kind"}', "")],
               instant=True, table=True, h=6, extra={"transformations": [HIDE_COLS]}),
         panel(lay, "table", "Profile and validation level per target",
               "From the inventory and contract. validation_level=synthetic means no real "
@@ -181,7 +183,7 @@ def serving_overview() -> dict:
 def telemetry_compat() -> dict:
     lay = _Layout()
     exp = f"inferenceops:target_expected{{{FILTER}}}"
-    state = (f"({exp} * on(target_id) group_left() up{{job=~\"inferenceops-.*\"}}) "
+    state = (f"({exp} * on(target_id) group_left() up{{job=~\"inferenceops-.*\",{FILTER}}}) "
              f"or ({exp} * -1)")
     ps = [
         text(lay, "Read me", BANNER + " Use this board to tell *unsupported by the engine* "
@@ -196,7 +198,8 @@ def telemetry_compat() -> dict:
         panel(lay, "table", "Capability matrix (engine × capability)",
               "Generated from contracts/<engine>/<profile>.yaml. Status is the contract "
               "declaration; current presence is checked by RequiredMetricMissing.",
-              [('inferenceops:capability_status{engine=~"$engine"}', "")], w=24, h=9,
+              [('inferenceops:capability_status{engine=~"$engine",source_kind="$source_kind"}',
+                "")], w=24, h=9,
               instant=True, table=True, extra={"transformations": [HIDE_COLS]}),
         panel(lay, "table", "Native families present now (per target)",
               "Families kept by the allowlist and seen in the latest scrape.",
@@ -261,5 +264,8 @@ DASHBOARDS = {
 
 
 def render_dashboards() -> dict[str, str]:
+    from inferenceops.render.dashboard_host import host_operations
+
+    dashboards = {**DASHBOARDS, "host-operations.json": host_operations}
     return {name: json.dumps(fn(), indent=2, ensure_ascii=False) + "\n"
-            for name, fn in DASHBOARDS.items()}
+            for name, fn in dashboards.items()}

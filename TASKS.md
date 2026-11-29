@@ -70,3 +70,12 @@ LIVE-01, VLLM-01, GPU-01, PROBE-01, PILOT-01 — **não iniciadas**. LIVE-01 e G
 acesso/descoberta. VLLM-01 é o próximo passo recomendado (não depende do servidor).
 
 P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.
+
+### P1-CORE — Base compartilhada e Host Operations · **em andamento**
+- Inventário de exporters separado, associação física por UUID e fonte, tipos de alvos e regras
+  de scrape. Validação dos histogramas clássicos por conjunto de rótulos.
+- Host Operations reúne coleta, alertas, GPU e serving. CPU, RAM, filesystem e rede requerem
+  Node Exporter no mesmo Prometheus, com os rótulos do inventário.
+- Verificação da base: 61 pytest, promtool, render determinístico e 7 testes da demo P0.
+- Escopo de GPU-01 aprovado: **DCGM Exporter 4.8.4 e 4.9.0**, com regras normalizadas em SI e
+  demonstração sintética. Integração de VLLM-01 e GPU-01 pendente.

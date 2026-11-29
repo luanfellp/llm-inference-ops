@@ -1,9 +1,9 @@
 """HTTP server for synthetic fixtures. Stdlib only; runs inside the demo compose stack.
 
 Routes:
-  GET  /llama/<instance>/metrics        synthetic llama-server exposition
+  GET  /<kind>/<instance>/metrics       synthetic collection endpoint
   GET  /control/state                   current scenario per instance (JSON)
-  POST /control/scenario?name=X[&instance=01]   switch scenario (all instances by default)
+  POST /control/scenario?name=X[&instance=01]   switch scenario (llama unless prefixed)
   GET  /healthz
 """
 
@@ -15,6 +15,7 @@ import logging
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Protocol
 from urllib.parse import parse_qs, urlsplit
 
 from inferenceops.fixtures.simulator import LlamaCppSimulator
@@ -22,11 +23,37 @@ from inferenceops.fixtures.simulator import LlamaCppSimulator
 log = logging.getLogger("fixture-server")
 
 
+class Simulator(Protocol):
+    scenario: str
+    scrape_should_fail: bool
+
+    def advance(self, dt: float) -> None: ...
+    def set_scenario(self, name: str) -> None: ...
+    def render(self) -> str: ...
+
+
 class FixtureState:
-    def __init__(self, instances: list[str], tick: float = 1.0) -> None:
+    def __init__(
+        self, instances: list[str], tick: float = 1.0, *,
+        extra_sims: dict[tuple[str, str], Simulator] | None = None,
+    ) -> None:
         self.lock = threading.Lock()
-        self.sims = {name: LlamaCppSimulator(phase=i * 17.0) for i, name in enumerate(instances)}
+        self.sims: dict[tuple[str, str], Simulator] = {
+            ("llama", name): LlamaCppSimulator(phase=i * 17.0)
+            for i, name in enumerate(instances)
+        }
+        self.sims.update(extra_sims or {})
         self.tick = tick
+
+    def control_targets(self, instance: str) -> list[Simulator]:
+        kind, _, name = instance.rpartition("/")
+        kind = kind or "llama"
+        return [sim for (group, key), sim in self.sims.items()
+                if group == kind and (name == "all" or key == name)]
+
+    def scenarios(self) -> dict[str, str]:
+        return {key if kind == "llama" else f"{kind}/{key}": sim.scenario
+                for (kind, key), sim in self.sims.items()}
 
     def run_clock(self, stop: threading.Event) -> None:
         last = time.monotonic()
@@ -57,11 +84,11 @@ def make_handler(state: FixtureState) -> type[BaseHTTPRequestHandler]:
                 return self._send(200, "ok\n")
             if parts == ["control", "state"]:
                 with state.lock:
-                    body = {k: s.scenario for k, s in state.sims.items()}
+                    body = state.scenarios()
                 return self._send(200, json.dumps(body) + "\n", "application/json")
-            if len(parts) == 3 and parts[0] == "llama" and parts[2] == "metrics":
+            if len(parts) == 3 and parts[2] == "metrics":
                 with state.lock:
-                    sim = state.sims.get(parts[1])
+                    sim = state.sims.get((parts[0], parts[1]))
                     if sim is None:
                         return self._send(404, "unknown instance\n")
                     if sim.scrape_should_fail:
@@ -78,12 +105,11 @@ def make_handler(state: FixtureState) -> type[BaseHTTPRequestHandler]:
             name = q.get("name", [""])[0]
             instance = q.get("instance", ["all"])[0]
             with state.lock:
-                targets = state.sims if instance == "all" else {
-                    k: v for k, v in state.sims.items() if k == instance}
+                targets = state.control_targets(instance)
                 if not targets:
                     return self._send(404, "unknown instance\n")
                 try:
-                    for sim in targets.values():
+                    for sim in targets:
                         sim.set_scenario(name)
                 except ValueError as exc:
                     return self._send(400, f"{exc}\n")
