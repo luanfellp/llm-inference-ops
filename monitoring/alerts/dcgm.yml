@@ -1,0 +1,146 @@
+# GPU alerts (GPU-01). Consume ONLY inferenceops:gpu_* recording rules from
+# monitoring/rules/dcgm.yml, so they behave the same for dcgm-exporter 4.8.4 and 4.9.0.
+# Thresholds are generic defaults, not tuned for any GPU model; per-host tuning belongs to the
+# inventory. No zero-filling: an absent family never fires a "healthy" or "unhealthy" alert —
+# absence is reported by ExpectedGpuMissing / RequiredMetricMissing instead.
+groups:
+  - name: inferenceops_dcgm_alerts
+    rules:
+      # ---------------------------------------------------------------- reliability (critical)
+      - alert: GpuXidErrorReported
+        expr: inferenceops:gpu_xid_code > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}) reported XID {{ $value }}"
+          description: >-
+            dcgm-exporter reports a non-zero last XID code. XIDs are driver-reported GPU errors;
+            some (e.g. 48, 63, 64, 79, 94, 95) usually need draining the GPU and a reset. The
+            gauge holds the LAST code: whether it returns to 0 is not validated on real hardware,
+            so this alert may stay firing until the driver is reloaded.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuXidErrorsIncreasing
+        expr: inferenceops:gpu_xid_errors:increase10m > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): XID {{ $labels.xid }} occurred in the last 10m"
+          description: >-
+            From the opt-in DCGM_EXP_XID_ERRORS_TOTAL counter (label xid = code). Preferred over
+            GpuXidErrorReported when the exporter enables it, because it counts events.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuRowRemapFailed
+        expr: inferenceops:gpu_row_remap_failed == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): HBM row remapping failed"
+          description: >-
+            The GPU could not remap a faulty memory row. Drain workloads from this GPU and
+            schedule hardware service.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuEccDoubleBitErrors
+        expr: inferenceops:gpu_ecc_dbe_volatile:increase1h > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): {{ $value }} double-bit ECC errors in 1h"
+          description: Uncorrectable memory errors (opt-in family). Results served by this GPU may be corrupt.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuUncorrectableRowRemap
+        expr: inferenceops:gpu_row_remap_uncorrectable:increase1h > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): rows remapped for uncorrectable errors"
+          description: >-
+            A row was remapped after an uncorrectable error. A GPU reset is needed to apply the
+            remap; watch for GpuRowRemapFailed.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      # ---------------------------------------------------------------- thermal / power
+      - alert: GpuTemperatureHigh
+        expr: inferenceops:gpu_temperature_celsius > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}) at {{ $value }} °C for 5m"
+          description: >-
+            Generic default threshold (85 °C). Check airflow and fans before clocks drop;
+            correlate with GpuThermalThrottling and engine latency.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuThermalThrottling
+        expr: inferenceops:gpu_thermal_throttle_ratio:rate5m > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}) thermally throttled {{ $value | humanizePercentage }} of the time"
+          description: >-
+            Clocks are reduced by thermal policy (opt-in throttle counters). Expect higher
+            TPOT/ITL on engines bound to this GPU.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuPowerThrottling
+        expr: inferenceops:gpu_power_throttle_ratio:rate5m > 0.5
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}) power-capped {{ $value | humanizePercentage }} of the time"
+          description: >-
+            Sustained power capping is common under full decode load and is informational unless
+            latency SLOs degrade at the same time.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      - alert: GpuPcieReplays
+        expr: inferenceops:gpu_pcie_replay:rate5m > 1
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): {{ $value }} PCIe replays/s"
+          description: Sustained PCIe retries can indicate a degraded link or riser. Generic threshold.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      # ---------------------------------------------------------------- memory (opt-in)
+      # Engines such as vLLM pre-allocate most VRAM by design, so high VRAM is normal there and KV
+      # cache usage is the saturation signal. This alert fires only for GPUs that the inventory
+      # opts in by emitting inferenceops:gpu_memory_alert_enabled{gpu_uuid=...}.
+      - alert: GpuMemoryPressure
+        expr: |
+          inferenceops:gpu_memory_used_ratio > 0.95
+          and on(gpu_uuid) inferenceops:gpu_memory_alert_enabled
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}) VRAM {{ $value | humanizePercentage }} used for 10m"
+          description: Opt-in VRAM pressure alert. Risk of OOM on model load or batch growth.
+          runbook_url: docs/runbooks/gpu-health.md
+
+      # ---------------------------------------------------------------- telemetry
+      - alert: ExpectedGpuMissing
+        expr: |
+          (
+            inferenceops:gpu_expected
+            unless on(gpu_uuid) inferenceops:gpu_memory_used_bytes
+          )
+          and on(target_id) (up{target_kind="gpu_exporter"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} expected on {{ $labels.host_id }} is not reported by its exporter"
+          description: >-
+            The exporter is scraped successfully but this inventory GPU has no series. The GPU
+            may have fallen off the bus, been hidden from the exporter, or the inventory is stale.
+            This is NOT a zero reading.
+          runbook_url: docs/runbooks/no-data.md
