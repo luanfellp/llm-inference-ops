@@ -112,6 +112,10 @@ groups:
       - record: inferenceops:gpu_xid_errors:increase10m
         expr: |
           sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu, xid) (increase(DCGM_EXP_XID_ERRORS_TOTAL[10m]))
+      # Opt-in windowed XID count (dcgm-exporter counters CSV); 0 when healthy, absent when disabled.
+      - record: inferenceops:gpu_xid_errors_window
+        expr: |
+          sum by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_EXP_XID_ERRORS_COUNT)
       - record: inferenceops:gpu_row_remap_failed
         expr: |
           max by (environment, host_id, target_id, source_kind, exporter, gpu_uuid, gpu) (DCGM_FI_DEV_ROW_REMAP_FAILED)

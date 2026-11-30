@@ -258,6 +258,9 @@ def test_every_contract_family_is_normalized_by_a_rule():
 
 def test_rules_only_reference_known_dcgm_names():
     known = {f.names[v] for f in FAMILIES for v in VERSIONS}
+    # Families confirmed on real exporters (observed contracts) are also legitimate rule inputs.
+    for path in (ROOT / "contracts/nvidia_dcgm").glob("*.yaml"):
+        known |= {f["name"] for f in yaml.safe_load(path.read_text())["families"]}
     text = RULES.read_text() + ALERTS.read_text()
     assert set(re.findall(r"\bDCGM_[A-Z0-9_]+\b", text)) <= known
 

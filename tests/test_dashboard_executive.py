@@ -84,7 +84,7 @@ def test_gpu_numbers_say_where_they_come_from():
 def test_uses_a_small_set_of_visual_panel_types():
     kinds = {p["type"] for p in _panels(BOARDS["en"])}
     assert {"stat", "timeseries", "piechart", "bargauge", "gauge", "state-timeline"} <= kinds
-    assert len([p for p in _panels(BOARDS["en"]) if p["type"] != "text"]) <= 16
+    assert len([p for p in _panels(BOARDS["en"]) if p["type"] != "text"]) <= 17
 
 
 def test_vram_is_shown_per_physical_gpu():
@@ -93,3 +93,18 @@ def test_vram_is_shown_per_physical_gpu():
     assert "by (gpu)" in vram["targets"][0]["expr"]
     assert vram["targets"][0]["legendFormat"] == "GPU {{gpu}}"
     assert vram["gridPos"]["w"] == 24  # full-width row of dials, one per GPU
+
+
+def test_gpu_health_reads_the_windowed_xid_count():
+    titles = {p["title"]: p for p in _panels(BOARDS["en"])}
+    health = titles["GPU health"]
+    assert "inferenceops:gpu_xid_errors_window" in health["targets"][0]["expr"]
+    texts = [m.get("options", {}) for m in health["fieldConfig"]["defaults"]["mappings"]]
+    assert texts[0]["0"]["text"] == "No errors" and texts[1]["result"]["text"] == "GPU error"
+
+
+@pytest.mark.parametrize("lang", sorted(BOARDS))
+def test_hidden_source_kind_prefers_native(lang):
+    # Hidden + alphabetical sort would otherwise pick "benchmark" before "native".
+    source_kind = BOARDS[lang]["templating"]["list"][2]
+    assert source_kind["current"] == {"text": "native", "value": "native"}

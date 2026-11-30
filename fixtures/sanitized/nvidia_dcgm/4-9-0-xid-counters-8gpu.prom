@@ -1,5 +1,15 @@
 # SANITIZED: structure (HELP/TYPE/label keys) observed from dcgm-exporter 4.9.0 /metrics, 2026-11-30.
 # Values replaced by 0; UUID, pci_bus_id, modelName, hostname and driver version replaced.
+# HELP DCGM_EXP_XID_ERRORS_COUNT XID errors observed during the configured time window.
+# TYPE DCGM_EXP_XID_ERRORS_COUNT gauge
+DCGM_EXP_XID_ERRORS_COUNT{gpu="0",UUID="GPU-00000000-0000-4000-8000-000000000000",pci_bus_id="00000000:00:00.0",device="nvidia0",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="1",UUID="GPU-00000000-0000-4000-8000-000000000001",pci_bus_id="00000000:01:00.0",device="nvidia1",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="5",UUID="GPU-00000000-0000-4000-8000-000000000005",pci_bus_id="00000000:05:00.0",device="nvidia5",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="3",UUID="GPU-00000000-0000-4000-8000-000000000003",pci_bus_id="00000000:03:00.0",device="nvidia3",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="2",UUID="GPU-00000000-0000-4000-8000-000000000002",pci_bus_id="00000000:02:00.0",device="nvidia2",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="6",UUID="GPU-00000000-0000-4000-8000-000000000006",pci_bus_id="00000000:06:00.0",device="nvidia6",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="4",UUID="GPU-00000000-0000-4000-8000-000000000004",pci_bus_id="00000000:04:00.0",device="nvidia4",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
+DCGM_EXP_XID_ERRORS_COUNT{gpu="7",UUID="GPU-00000000-0000-4000-8000-000000000007",pci_bus_id="00000000:07:00.0",device="nvidia7",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00",window_size_in_ms="300000"} 0
 # HELP DCGM_FI_DEV_BOARD_POWER_WATTS Power draw (in W).
 # TYPE DCGM_FI_DEV_BOARD_POWER_WATTS gauge
 DCGM_FI_DEV_BOARD_POWER_WATTS{gpu="0",UUID="GPU-00000000-0000-4000-8000-000000000000",pci_bus_id="00000000:00:00.0",device="nvidia0",modelName="NVIDIA GPU",hostname="exporter-host",DCGM_FI_SYSTEM_DRIVER_VERSION="000.00.00"} 0

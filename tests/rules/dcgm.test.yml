@@ -534,3 +534,30 @@ tests:
   - eval_time: 10m
     alertname: ExpectedGpuMissing
     exp_alerts: []
+
+- name: windowed XID count records 0 when healthy and alerts when an XID is counted
+  interval: 1m
+  input_series:
+  - series: DCGM_EXP_XID_ERRORS_COUNT{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",window_size_in_ms="300000"}
+    values: 0 0 0 2 2 0
+  promql_expr_test:
+  - expr: inferenceops:gpu_xid_errors_window
+    eval_time: 1m
+    exp_samples:
+    - labels: inferenceops:gpu_xid_errors_window{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}
+      value: 0
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: GpuXidErrorsInWindow
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: GpuXidErrorsInWindow
+    exp_alerts:
+    - exp_labels: {severity: critical, environment: demo, host_id: demo-gpu-host, target_id: demo-dcgm-490, source_kind: synthetic, exporter: nvidia_dcgm, gpu_uuid: GPU-00000000-0000-4000-8000-000000000002, gpu: "1"}
+      exp_annotations:
+        summary: "GPU GPU-00000000-0000-4000-8000-000000000002 (demo-gpu-host): 2 XID error(s) in the exporter window"
+        description: "From the opt-in DCGM_EXP_XID_ERRORS_COUNT gauge (errors in the exporter window, default 5 minutes). Check the kernel log (NVRM: Xid) for the code before touching the GPU; do not run NVML tools in a loop against a GPU whose GSP may be unresponsive."
+        runbook_url: docs/runbooks/gpu-health.md
+  - eval_time: 5m
+    alertname: GpuXidErrorsInWindow
+    exp_alerts: []
