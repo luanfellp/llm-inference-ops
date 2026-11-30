@@ -1,5 +1,5 @@
 # Metric contract for NVIDIA dcgm-exporter 4.8.4 (GPU-01).
-# GENERATED from inferenceops.fixtures.dcgm.FAMILIES; tests/test_dcgm_contracts.py keeps them in sync.
+# GENERATED from inferenceops.fixtures.dcgm.FAMILIES; tests/test_dcgm.py (test_contract_matches_canonical_table) keeps them in sync.
 # Names/types/units copied from the upstream tag listed in reference_revision.
 profile_id: dcgm-4-8-4-demo-v1
 exporter: nvidia_dcgm

@@ -1,7 +1,7 @@
 # TASKS — InferenceOps
 
 Estados: não iniciada · em andamento · bloqueada · concluída (= verificada, não só escrita).
-Última atualização: 2026-11-28.
+Última atualização: 2026-11-30.
 
 ## P0
 
@@ -51,14 +51,12 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
   ausência de zero-fill e `source_kind` seleção única.
 - Limitação: sem inspeção visual automatizada (sem navegador no ambiente); capturas não commitadas.
 
-### QA-01 — CI e aceite integrado · **em andamento**
-- Feito: `make test` e `make test-integration` passam localmente (38 pytest + 2 suites promtool + 7 integração,
-  incluindo validação de todas as queries dos dashboards no Prometheus).
-- Aceite manual na demo (2026-11-28): `queue_pressure` → `PersistentQueue` no Alertmanager em ≈4 min;
-  `scrape_failure` → `MetricsScrapeFailed` e `missing_metric` → `RequiredMetricMissing` em ≈2m20s;
-  durante as falhas a taxa derivada ficou **ausente**, não zero.
+### QA-01 — CI e aceite integrado · **concluída**
+- `make test` e `make test-integration` passam localmente; aceite manual da demo em 2026-11-28
+  (`PersistentQueue`, `MetricsScrapeFailed`, `RequiredMetricMissing`; taxa derivada ausente, não zero).
+- CI do GitHub (`.github/workflows/ci.yml`) executado em runner limpo: sucesso no push do P0
+  (2026-11-29), na PR do P1 e no merge do P1 em `main` (2026-11-30).
 - Nota: a suíte de integração força o cenário `healthy` no início e no fim.
-- Falta: executar `.github/workflows/ci.yml` em runner limpo (requer repositório remoto).
 
 ### DOC-01 — README, runbooks, demo · **concluída (local)**
 - Arquivos: `README.md`, `docs/runbooks/*`, `docs/adr/README.md`, `docs/demo-script.md`, `CLAUDE.md`
@@ -66,7 +64,28 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
 
 ## P1+
 
-LIVE-01, PROBE-01 e PILOT-01 seguem pendentes.
+### LIVE-01 — Homologação passiva com engines reais · **em andamento**
+- 2026-11-30: descoberta somente leitura de um servidor real autorizado (detalhes só em
+  `docs/environment-discovery.private.md`, ignorado pelo Git). Um snapshot `/metrics` por endpoint,
+  sem inferência, sem alteração de runtime.
+- Perfis novos (`production-observed`, fixtures `sanitized-observed`):
+  `llama-cpp-b10864-v1`, `vllm-v1-0-21-0-v1` (pooling, ocioso), `vllm-v1-0-33-0-v1` (generate, TP=2).
+  Todas as famílias dos perfis anteriores presentes com mesmo tipo e buckets; famílias novas mapeadas.
+- Semântica confirmada: llama.cpp `prompt_tokens_total` exclui cache (HELP da build);
+  vLLM 0.33.0 TTFT/TPOT = 1 observação por requisição, ITL = 1 por token após o primeiro.
+- Bug encontrado pelo inventário real e corrigido: dois alvos do mesmo perfil vLLM geravam
+  `inferenceops:histogram_incomplete` duplicado (promtool rejeitava). Teste de regressão em
+  `tests/test_render.py`.
+- `inspect-fixture` descobre a engine pelo perfil e não gera traceback para perfil inexistente.
+- Verificação: 139 pytest + ruff; promtool `check rules`/`check config` (demo e inventário real,
+  renderizado em `build/real`, ignorado) e `test rules` OK com promtool 3.5.0 local (Docker
+  indisponível no WSL deste ambiente, então `make test` não rodou inteiro).
+- Incidente: `nvidia-smi` durante a descoberta coincidiu com Xid 175/154 em duas GPUs e o host
+  precisou de reboot. Lição genérica registrada em `docs/runbooks/gpu-health.md`.
+- Falta: decidir onde roda o Prometheus real (um endpoint só responde de dentro do host), ligar o
+  datasource ao Grafana existente, observar llama.cpp sob carga, baseline (PILOT-01).
+
+PROBE-01 e PILOT-01 seguem pendentes.
 A coleta nativa é uma etapa separada da validação sintética.
 
 P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.

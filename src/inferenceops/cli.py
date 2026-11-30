@@ -16,6 +16,7 @@ from inferenceops.config.models import load_inventory
 from inferenceops.contracts import (
     check_exposition,
     check_inventory_against_contracts,
+    find_contract_collection,
     load_contract,
 )
 from inferenceops.render import render_all, write_all
@@ -86,7 +87,12 @@ def cmd_dashboards(args) -> int:
 
 
 def cmd_inspect(args) -> int:
-    contract = load_contract(args.profile, args.exporter or args.engine or "llama_cpp")
+    try:
+        collection = args.exporter or args.engine or find_contract_collection(args.profile)
+        contract = load_contract(args.profile, collection)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     result = check_exposition(contract, Path(args.fixture).read_text(encoding="utf-8"))
     print(f"{result.status}: profile={contract.profile_id} present={len(result.present)}")
     for p in result.problems:

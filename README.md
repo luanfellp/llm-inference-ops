@@ -4,9 +4,10 @@ Observability package for LLM inference serving: **metric contracts per engine b
 rules and alerts with tests, provisioned Grafana dashboards, and a CPU-only demo.** First engine:
 llama.cpp (`llama-server`). Next: vLLM.
 
-> **Status (2026-11-28):** P0 demo implemented and tested locally. **No real engine has been
-> homologated** — the only profile, `llama-cpp-demo-v1`, is validated against this repo's
-> synthetic fixture server. Every number in the demo is artificial. See
+> **Status (2026-11-30):** P0 and P1 demo implemented and tested. Three profiles are now
+> **production-observed** — `llama-cpp-b10864-v1`, `vllm-v1-0-21-0-v1` and `vllm-v1-0-33-0-v1` —
+> checked against real `/metrics` expositions and kept as structure-only sanitized fixtures.
+> Every number in the demo is still artificial; GPU exporter profiles are synthetic only. See
 > [docs/compatibility.md](docs/compatibility.md).
 
 ## Why
@@ -113,7 +114,7 @@ Node Exporter scrape per host and source. The CPU-only demo does not export OS m
 | `make dashboards` | Regenerate `monitoring/grafana/dashboards/*.json` |
 | `make test` | ruff, pytest, dashboard freshness, `promtool check`, `promtool test rules` |
 | `make test-integration` | Smoke tests against the running demo |
-| `uv run inferenceops inspect-fixture FILE --profile P` | Check a `/metrics` snapshot against a contract |
+| `uv run inferenceops inspect-fixture FILE --profile P` | Check a `/metrics` snapshot against a contract (engine inferred from the profile id) |
 
 `CONFIG=config/real.yaml ENV_NAME=real make render` renders a real inventory; it never contacts
 the target. Applying it to a monitoring stack is a separate, manual step.
@@ -138,7 +139,8 @@ Fixture image ≈ 177 MB. Not yet measured on a 2 vCPU / 4 GB machine.
 
 ## Limitations
 
-- Only synthetic data. Family names follow llama-server docs at an **unpinned** master revision.
-- No server TTFT/TPOT/KV cache for llama.cpp; no client-side probe yet (P1).
-- No GPU telemetry (hardware vendor unknown); no vLLM profile yet.
+- The demo runs on synthetic data only. Observed profiles cover the listed engine versions, not others.
+- No server TTFT/TPOT/KV cache for llama.cpp (not exposed by the engine); no client-side probe yet.
+- GPU exporter (DCGM) profiles are synthetic; see the NVML/GSP caution in
+  [docs/runbooks/gpu-health.md](docs/runbooks/gpu-health.md) before deploying one.
 - Thresholds (queue > 8 for 2 m in the demo) are examples, not tuned on a baseline.

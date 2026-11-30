@@ -42,3 +42,14 @@ frequentemente já tem Grafana/Prometheus em 3000/9090 (foi o caso no primeiro a
 ### ADR-015 — Allowlist de famílias no scrape
 `metric_relabel_configs: keep` com as famílias do contrato: controla cardinalidade e exposição. Uma
 família nova da engine não aparece até o contrato incluí-la (decisão consciente).
+
+### ADR-016 — Perfis observados por versão, fixtures só com estrutura
+Cada versão observada em ambiente real ganha um perfil próprio (`llama-cpp-b10864-v1`,
+`vllm-v1-0-21-0-v1`, `vllm-v1-0-33-0-v1`) com `validation_level: production-observed` e
+`fixture_kind: sanitized-observed`. A fixture commitada preserva HELP, TYPE, chaves de label e
+buckets; valores, nomes de modelo e famílias de runtime/configuração são removidos. O snapshot bruto
+fica em `artifacts/` (ignorado). Perfis sintéticos continuam existindo para a demo.
+
+### ADR-017 — `inspect-fixture` descobre a engine pelo id do perfil
+Ids de perfil são únicos em `contracts/*/`. O CLI procura o diretório do perfil quando `--engine` /
+`--exporter` não é informado e retorna erro legível (código 2) para perfil inexistente ou ambíguo.

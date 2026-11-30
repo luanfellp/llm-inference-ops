@@ -100,6 +100,15 @@ class Contract(_Strict):
         return [f.name for f in self.families if f.required]
 
 
+def find_contract_collection(profile_id: str, root: Path = CONTRACTS_DIR) -> str:
+    """Return the engine/exporter directory that holds `profile_id` (profile ids are unique)."""
+    matches = sorted(p.parent.name for p in root.glob(f"*/{profile_id}.yaml"))
+    if len(matches) != 1:
+        found = "not found" if not matches else f"ambiguous: {', '.join(matches)}"
+        raise FileNotFoundError(f"contract {profile_id!r} {found} under {root}")
+    return matches[0]
+
+
 def load_contract(profile_id: str, engine: str, root: Path = CONTRACTS_DIR) -> Contract:
     path = root / engine / f"{profile_id}.yaml"
     if not path.exists():
