@@ -1,0 +1,11 @@
+{{/* Telegram message for InferenceOps alerts. parse_mode HTML: every label/annotation is escaped. */}}
+{{ define "inferenceops.telegram" -}}
+{{ if eq .Status "firing" }}🔥 <b>FIRING</b> ({{ .Alerts.Firing | len }}){{ else }}✅ <b>RESOLVED</b>{{ end }} · <b>{{ .CommonLabels.alertname | html }}</b>
+{{ range .Alerts }}
+{{ if eq .Labels.severity "critical" }}🔴{{ else if eq .Labels.severity "warning" }}🟠{{ else }}🔵{{ end }} {{ .Annotations.summary | html }}
+{{- if .Labels.host_id }}
+<i>host</i> {{ .Labels.host_id | html }}{{ if .Labels.target_id }} · <i>target</i> {{ .Labels.target_id | html }}{{ end }}{{ end }}
+{{- if and (eq .Status "firing") .Annotations.runbook_url }}
+<i>runbook</i> {{ .Annotations.runbook_url | html }}{{ end }}
+{{ end -}}
+{{- end }}

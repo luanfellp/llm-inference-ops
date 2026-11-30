@@ -92,3 +92,21 @@ A pedido do mantenedor, o console mostra uso e custos por chave de API da OpenAI
 - Exceção explícita ao ADR-020 ("Prometheus como única fonte"): dados de faturamento de um
   provedor externo não são métricas coletáveis por scrape. Se alertas de orçamento forem
   necessários, o próximo passo é um exporter que publique esses números no Prometheus.
+
+### ADR-022 — Alertas por Telegram via Alertmanager e orçamento mensal da OpenAI
+Decisão do mantenedor (2026-11-30): os alertas existentes (GPU/XID, engines, coleta) precisam chegar
+a alguém, e o gasto com a OpenAI precisa avisar antes de acabar o dinheiro.
+- **Alertmanager 0.34.2** no host de monitoramento, sem root (`deploy/alertmanager/install.sh`),
+  com checksum verificado, `amtool check-config` antes de trocar a config e gossip desligado
+  (instância única). Prometheus aponta para ele via `monitoring.alertmanagers`.
+- **Telegram** como canal: token do bot e chat id em arquivos (`bot_token_file`, `chat_id_file`,
+  modo 600), nunca na config versionada. Mensagem em HTML com todo rótulo/anotação escapado.
+  Alertas `severity=info` não notificam.
+- **Orçamento mensal declarado**, porque a OpenAI não tem endpoint suportado de "saldo restante";
+  só de gasto (`/v1/organization/costs`). O console expõe `/api/metrics` (atrás do Basic auth) com
+  gasto do mês UTC, orçamento (`OPENAI_MONTHLY_BUDGET`) e sucesso da leitura; o Prometheus coleta a
+  cada 5 min como `cost_exporters` do inventário. Isso substitui a "exceção" do ADR-021 para
+  alertas: o número de alerta passa pelo Prometheus.
+- Alertas: 80% do orçamento (warning), 100% (critical), projeção linear acima do orçamento por 6 h
+  (warning, só após 10% do mês) e falha de leitura por 30 min (warning, "alertas cegos" — nunca
+  gasto zero). Custos da OpenAI são consolidados por dia: aviso antecipado, não trava de gasto.

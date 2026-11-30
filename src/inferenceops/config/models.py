@@ -180,6 +180,32 @@ class GpuExporter(Strict):
         return self
 
 
+class BasicAuth(Strict):
+    username: str = Field(min_length=1)
+    password_file: str  # path read by Prometheus; never inline secrets
+
+
+class CostExporter(Strict):
+    """Cost metrics served by the web console (/api/metrics), e.g. the OpenAI monthly budget."""
+    id: str = Field(pattern=ID_PATTERN)
+    host_id: str = Field(pattern=ID_PATTERN)
+    provider: Literal["openai"] = "openai"
+    source_kind: Literal["native"] = "native"
+    metrics: MetricsEndpoint
+    basic_auth: BasicAuth | None = None
+    # The upstream Costs API is daily-bucketed and rate limited: scrape slowly.
+    scrape_interval: str = "5m"
+    scrape_timeout: str = "1m"
+
+    @model_validator(mode="after")
+    def _exporter(self) -> CostExporter:
+        if self.metrics.router_mode or self.metrics.autoload_allowed or self.metrics.authentication:
+            raise ValueError("cost exporter uses basic_auth and accepts no router/autoload flags")
+        if duration_seconds(self.scrape_timeout) >= duration_seconds(self.scrape_interval):
+            raise ValueError("cost exporter scrape_timeout must be smaller than scrape_interval")
+        return self
+
+
 def metrics_address(url: str) -> tuple[str, int, str]:
     parts = urlsplit(url)
     return (parts.hostname or "", parts.port or (443 if parts.scheme == "https" else 80),
@@ -197,6 +223,7 @@ class Inventory(Strict):
     safety: Safety = Field(default_factory=Safety)
     targets: list[Target] = Field(min_length=1)
     gpu_exporters: list[GpuExporter] = Field(default_factory=list)
+    cost_exporters: list[CostExporter] = Field(default_factory=list)
     active_probes: Toggle = Field(default_factory=Toggle)
     benchmarks: Toggle = Field(default_factory=Toggle)
 
@@ -205,7 +232,7 @@ class Inventory(Strict):
         errors: list[str] = []
         ids, endpoints, engine_instances = set(), set(), set()
         allowed = set(self.monitoring.allowed_metric_hosts)
-        for target in [*self.targets, *self.gpu_exporters]:
+        for target in [*self.targets, *self.gpu_exporters, *self.cost_exporters]:
             if target.id in ids:
                 errors.append(f"duplicate id {target.id!r}: one collection path per target")
             ids.add(target.id)
@@ -219,7 +246,7 @@ class Inventory(Strict):
                               "monitoring.allowed_metric_hosts")
             if self.environment == "production" and (
                 target.source_kind == "synthetic"
-                or target.validation_level in ("planned", "synthetic")
+                or getattr(target, "validation_level", None) in ("planned", "synthetic")
             ):
                 errors.append(f"target {target.id}: production cannot use synthetic source or "
                               "profile")

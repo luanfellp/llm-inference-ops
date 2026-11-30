@@ -94,6 +94,15 @@ Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 server-side query catalog and streams updates over SSE. It is replacing Grafana as the interface;
 see [web/README.md](web/README.md) for configuration and the parity checklist.
 
+## Alerts on Telegram and OpenAI budget
+
+Alerts go through an unprivileged Alertmanager with Telegram delivery
+([deploy/alertmanager/](deploy/alertmanager/README.md)); the bot token and chat id stay in mode-600
+files on the host. The console can also export OpenAI month-to-date spend against a declared monthly
+budget (`OPENAI_MONTHLY_BUDGET`), scraped by Prometheus as a `cost_exporters` target, with alerts at
+80%, 100% and on projected overrun ([runbook](docs/runbooks/openai-budget.md)). OpenAI exposes no
+remaining-balance API, so the budget is declared, never guessed.
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host

@@ -37,6 +37,10 @@ const pt = {
   oaNotConfiguredHint: "Defina OPENAI_ADMIN_KEY (chave de Admin da organização) no ambiente do console. A chave fica só no servidor.",
   oaNever: "nunca", oaUpdated: "dados da OpenAI de", oaCostNote: "Custos e uso consolidados pela OpenAI por dia; o dia atual pode estar incompleto.",
   oaModels: "Modelos", oaIdle: "sem uso no período",
+  bgTitle: "Orçamento mensal da OpenAI", bgOf: "de", bgUsed: "usado", bgProjected: "Projeção para o fim do mês",
+  bgProjectionLater: "Projeção disponível após 10% do mês", bgResets: "Mês (UTC) termina em",
+  bgNotConfigured: "Sem orçamento mensal: defina OPENAI_MONTHLY_BUDGET no console para receber alertas de saldo.",
+  bgOver: "Orçamento estourado", bgNear: "Perto do limite", bgOnTrack: "Dentro do orçamento", bgWillExceed: "No ritmo atual, vai estourar",
 };
 const en: typeof pt = {
   title: "AI Services", subtitle: "LLM inference in real time",
@@ -74,6 +78,10 @@ const en: typeof pt = {
   oaNotConfiguredHint: "Set OPENAI_ADMIN_KEY (organization Admin API key) in the console environment. The key stays on the server.",
   oaNever: "never", oaUpdated: "OpenAI data from", oaCostNote: "Usage and costs are consolidated by OpenAI per day; today may be incomplete.",
   oaModels: "Models", oaIdle: "no usage in period",
+  bgTitle: "OpenAI monthly budget", bgOf: "of", bgUsed: "used", bgProjected: "Projected end of month",
+  bgProjectionLater: "Projection available after 10% of the month", bgResets: "Month (UTC) ends on",
+  bgNotConfigured: "No monthly budget: set OPENAI_MONTHLY_BUDGET in the console to get budget alerts.",
+  bgOver: "Budget exceeded", bgNear: "Close to the limit", bgOnTrack: "Within budget", bgWillExceed: "At the current pace it will be exceeded",
 };
 
 export type Dict = typeof pt;

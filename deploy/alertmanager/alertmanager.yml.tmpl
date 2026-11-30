@@ -1,0 +1,37 @@
+# InferenceOps Alertmanager config (ADR-022). install.sh replaces @CONFIG_DIR@ and validates it with
+# amtool. Secrets live outside this file: the bot token and chat id are read from files (mode 600).
+global:
+  resolve_timeout: 5m
+
+templates:
+  - "@CONFIG_DIR@/alertmanager-templates/*.tmpl"
+
+route:
+  receiver: telegram
+  group_by: [alertname, host_id, target_id]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Informational alerts (e.g. sustained power capping) stay on dashboards, not on phones.
+    - matchers: ['severity="info"']
+      receiver: "null"
+    - matchers: ['severity="critical"']
+      receiver: telegram
+      repeat_interval: 1h
+
+inhibit_rules:
+  # A failed scrape explains missing-metric alerts of the same target.
+  - source_matchers: ['alertname="MetricsScrapeFailed"']
+    target_matchers: ['alertname=~"RequiredMetricMissing|ExpectedGpuMissing"']
+    equal: [target_id]
+
+receivers:
+  - name: "null"
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: "@CONFIG_DIR@/telegram.token"
+        chat_id_file: "@CONFIG_DIR@/telegram.chat_id"
+        parse_mode: HTML
+        send_resolved: true
+        message: '{{ template "inferenceops.telegram" . }}'

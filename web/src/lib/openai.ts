@@ -176,3 +176,76 @@ export async function buildOpenAiReport(cfg: OpenAiConfig | null, days: number, 
     return { state: "error", message: err instanceof OpenAiError ? err.message : "openai report failed" };
   }
 }
+
+// ------------------------------------------------------------------ monthly budget (alerting)
+// OpenAI exposes no supported "remaining balance" endpoint, only spend. The budget is therefore an
+// operator-declared monthly ceiling (OPENAI_MONTHLY_BUDGET), compared with the month-to-date spend
+// reported by the Costs API. Months are UTC calendar months, like the API's daily buckets.
+
+export type Budget = { amount: number; currency: string };
+
+export function monthlyBudgetFromEnv(env: Record<string, string | undefined> = process.env): Budget | null {
+  const raw = env.OPENAI_MONTHLY_BUDGET?.trim();
+  if (!raw) return null;
+  const amount = Number(raw);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("OPENAI_MONTHLY_BUDGET must be a positive number");
+  const currency = (env.OPENAI_BUDGET_CURRENCY ?? "usd").trim().toLowerCase();
+  if (!/^[a-z]{3}$/.test(currency)) throw new Error("OPENAI_BUDGET_CURRENCY must be an ISO-4217 code");
+  return { amount, currency };
+}
+
+export function monthBounds(nowS: number): { start: number; end: number } {
+  const d = new Date(nowS * 1000);
+  return {
+    start: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000,
+    end: Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000,
+  };
+}
+
+export type MonthSpend =
+  | { state: "not_configured" }
+  | { state: "error"; message: string }
+  | { state: "ok"; start: number; end: number; spend: Money };
+
+export async function fetchMonthSpend(cfg: OpenAiConfig | null, nowS: number, fetchImpl: Fetch = fetch): Promise<MonthSpend> {
+  if (!cfg) return { state: "not_configured" };
+  const { start, end } = monthBounds(nowS);
+  try {
+    const buckets = await all<Bucket<CostResult>>(cfg, "/v1/organization/costs",
+      [["start_time", String(start)], ["end_time", String(nowS)], ["bucket_width", "1d"], ["limit", "31"]], fetchImpl, "page");
+    let spend: Money = {};
+    for (const b of buckets) for (const r of b.results) spend = add(spend, r.amount.currency.toLowerCase(), r.amount.value);
+    return { state: "ok", start, end, spend };
+  } catch (err) {
+    return { state: "error", message: err instanceof OpenAiError ? err.message : "openai costs failed" };
+  }
+}
+
+/**
+ * Prometheus text exposition for the alert rules in monitoring/rules/openai.yml.
+ * Absence is never zero: spend is emitted only after a successful read; a currency with no cost
+ * in an answered month is a real 0 for the budget currency.
+ */
+export function renderOpenAiMetrics(m: MonthSpend, budget: Budget | null, lastSuccessS: number | null): string {
+  if (m.state === "not_configured") return "";
+  const lines: string[] = [];
+  const gauge = (name: string, help: string, samples: [string, number][]) => {
+    lines.push(`# HELP ${name} ${help}`, `# TYPE ${name} gauge`, ...samples.map(([l, v]) => `${name}${l} ${v}`));
+  };
+  gauge("inferenceops_openai_costs_up", "1 if the last read of the OpenAI Costs API succeeded.", [["", m.state === "ok" ? 1 : 0]]);
+  if (lastSuccessS !== null) {
+    gauge("inferenceops_openai_costs_last_success_timestamp_seconds", "Unix time of the last successful Costs API read.", [["", lastSuccessS]]);
+  }
+  if (m.state === "ok") {
+    const spend: Money = budget && !(budget.currency in m.spend) ? { ...m.spend, [budget.currency]: 0 } : m.spend;
+    gauge("inferenceops_openai_month_spend", "Month-to-date (UTC) cost reported by the OpenAI Costs API.",
+      Object.entries(spend).map(([cur, v]) => [`{currency="${cur}"}`, v]));
+    gauge("inferenceops_openai_month_start_timestamp_seconds", "Start of the current UTC billing month.", [["", m.start]]);
+    gauge("inferenceops_openai_month_end_timestamp_seconds", "End of the current UTC billing month.", [["", m.end]]);
+  }
+  if (budget) {
+    gauge("inferenceops_openai_month_budget", "Operator-declared monthly OpenAI budget (OPENAI_MONTHLY_BUDGET).",
+      [[`{currency="${budget.currency}"}`, budget.amount]]);
+  }
+  return lines.join("\n") + "\n";
+}
