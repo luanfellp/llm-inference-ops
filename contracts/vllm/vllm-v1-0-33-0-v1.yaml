@@ -1,0 +1,297 @@
+# Metric contract for vLLM V1 0.33.0.
+# validation_level=production-observed: families, TYPE lines, label keys and histogram buckets were
+# compared with a real /metrics exposition of vLLM 0.33.0 serving a GENERATIVE model with tensor
+# parallelism 2 (LIVE-01, 2026-11-30). Every family of vllm-v1-0-21-0-v1 was present with identical
+# type and buckets. Observed populations (4 completed requests): TTFT count 4, TPOT count 4,
+# ITL count 444 for 448 generated tokens, i.e. ITL observes one interval per output token after the
+# first, TPOT one value per request. The committed fixture keeps structure only.
+profile_id: vllm-v1-0-33-0-v1
+engine: vllm
+validation_level: production-observed
+source_revision: vllm-0.33.0
+reference_revision: "vllm 0.33.0 (GET /version), observed /metrics exposition"
+fixture_kind: sanitized-observed
+notes:
+  - >-
+    Upstream vLLM V1 emits a native `engine="<index>"` EngineCore index label on every metric.
+    With `honor_labels: false` Prometheus renames it to `exported_engine`, and the base scrape
+    relabel normalizes `exported_engine` to `vllm_engine_index` so `engine="vllm"` remains the
+    inventory engine identity.
+  - >-
+    Scrape ONLY the API server `/metrics` endpoint (single collection path per instance); never
+    scrape internal worker processes directly.
+  - >-
+    TTFT (`vllm:time_to_first_token_seconds`), ITL (`vllm:inter_token_latency_seconds`), and
+    TPOT (`vllm:request_time_per_output_token_seconds`) are distinct histograms. Deprecated pre-V1
+    / pre-0.11 names (`vllm:time_per_output_token_seconds`, `vllm:gpu_cache_usage_perc`,
+    `vllm:gpu_prefix_cache_*`) are rejected by this profile.
+  - "`vllm:kv_cache_usage_perc` is a 0-1 ratio (1 = 100% allocated KV cache blocks)."
+  - >-
+    `vllm:prefix_cache_queries_total` and `vllm:prefix_cache_hits_total` count tokens; hit ratio
+    is undefined (absent) when `rate(vllm:prefix_cache_queries_total[5m]) == 0`.
+  - "Declared `buckets` list finite upper bounds only; `+Inf` is implicit and mandatory."
+
+  - >-
+    Pooling (embedding) runners expose the generation-side families but never observe them; panels
+    must show "no observations", never zero latency or zero throughput.
+  - >-
+    `vllm:prompt_tokens_total` HELP in 0.21.0 is "Number of prefill tokens processed". Whether it
+    includes cache hits was not determinable from an idle snapshot; use
+    `vllm:prompt_tokens_by_source_total{source=local_compute|local_cache_hit|external_kv_transfer}`
+    when computed vs reused tokens matter.
+  - >-
+    `vllm:num_requests_waiting_by_reason` sums to `vllm:num_requests_waiting` (HELP). Never add the
+    two families together.
+  - >-
+    With tensor parallelism the API server exposes ONE `engine="0"` series set for both ranks; do not
+    scrape worker processes and do not multiply by the TP size.
+  - >-
+    `vllm:admission_rejections_total` (new in this version) carries `model_name` and `reason` but NO
+    `engine` label.
+
+families:
+  - metric_id: generated_output_tokens
+    name: vllm:generation_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: generation_tokens_processed_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative generated (decode) tokens processed by vLLM.
+
+  - metric_id: prompt_processed_tokens
+    name: vllm:prompt_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prefill_tokens_processed_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative prefill (prompt) tokens processed by vLLM.
+
+  - metric_id: requests_active
+    name: vllm:num_requests_running
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_currently_running_on_gpu
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Number of requests currently executing in the vLLM scheduler.
+
+  - metric_id: requests_waiting
+    name: vllm:num_requests_waiting
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_waiting_in_scheduler_queue
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Number of requests queued waiting for execution slots or KV cache blocks.
+
+  - metric_id: kv_cache_usage
+    name: vllm:kv_cache_usage_perc
+    type: gauge
+    unit: ratio
+    measurement_point: server
+    population: allocated_kv_cache_blocks_ratio_0_to_1
+    scope: engine_instance
+    required: true
+    aggregation: {operation: none, allowed_across: none}
+    description: Fraction of KV cache blocks currently in use (0 to 1; 1 = 100%).
+
+  - metric_id: server_ttft
+    name: vllm:time_to_first_token_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: time_to_first_token_per_request
+    scope: engine_instance
+    required: true
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.001, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 20.0, 40.0, 80.0, 160.0, 640.0, 2560.0]
+    description: Server-side Time to First Token (TTFT) histogram in seconds.
+
+  - metric_id: server_itl
+    name: vllm:inter_token_latency_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: inter_token_latency_per_generated_token
+    scope: engine_instance
+    required: true
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.01, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 20.0, 40.0, 80.0]
+    description: Server-side Inter-Token Latency (ITL) histogram in seconds between decode tokens.
+
+  - metric_id: server_tpot
+    name: vllm:request_time_per_output_token_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: mean_time_per_output_token_per_request
+    scope: engine_instance
+    required: true
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.01, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 20.0, 40.0, 80.0]
+    description: Per-request mean Time Per Output Token (TPOT) histogram in seconds.
+
+  - metric_id: prefix_cache_queries
+    name: vllm:prefix_cache_queries_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prefix_cache_queried_tokens
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative number of prompt tokens queried against the prefix cache.
+
+  - metric_id: prefix_cache_hits
+    name: vllm:prefix_cache_hits_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prefix_cache_hit_tokens
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative number of prompt tokens served from the prefix cache.
+
+  - metric_id: request_preemptions
+    name: vllm:num_preemptions_total
+    type: counter
+    unit: preemption
+    measurement_point: server
+    population: cumulative_kv_cache_preemptions
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative count of request preemptions triggered by KV cache pressure.
+
+  - metric_id: request_success
+    name: vllm:request_success_total
+    type: counter
+    unit: request
+    measurement_point: server
+    population: completed_requests_by_finished_reason
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cumulative completed requests partitioned by finished_reason (stop, length, abort).
+
+  - metric_id: server_e2e_latency
+    name: vllm:e2e_request_latency_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: end_to_end_request_latency
+    scope: engine_instance
+    required: false
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 7680.0]
+    description: Optional diagnostic end-to-end request latency histogram in seconds.
+
+  - metric_id: server_queue_time
+    name: vllm:request_queue_time_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: time_in_scheduler_waiting_phase
+    scope: engine_instance
+    required: false
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 7680.0]
+    description: Optional diagnostic time spent waiting in scheduler queue.
+
+  - metric_id: server_prefill_time
+    name: vllm:request_prefill_time_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: time_in_prefill_phase
+    scope: engine_instance
+    required: false
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 7680.0]
+    description: Optional diagnostic time spent in prefill phase.
+
+  - metric_id: server_decode_time
+    name: vllm:request_decode_time_seconds
+    type: histogram
+    unit: second
+    measurement_point: server
+    population: time_in_decode_phase
+    scope: engine_instance
+    required: false
+    aggregation: {operation: bucket_sum, allowed_across: none}
+    buckets: [0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 7680.0]
+    description: Optional diagnostic time spent in decode phase.
+
+  - metric_id: prompt_tokens_by_source
+    name: vllm:prompt_tokens_by_source_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prompt_tokens_split_by_source_label
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Prompt tokens by source (local_compute, local_cache_hit, external_kv_transfer).
+
+  - metric_id: prompt_cached_tokens
+    name: vllm:prompt_tokens_cached_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prompt_tokens_cached_local_and_external
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Cached prompt tokens (local + external).
+
+  - metric_id: requests_waiting_by_reason
+    name: vllm:num_requests_waiting_by_reason
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: waiting_requests_split_by_reason_label
+    scope: engine_instance
+    required: false
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Waiting requests by reason (capacity, deferred). Sums to num_requests_waiting.
+
+  - metric_id: admission_rejections
+    name: vllm:admission_rejections_total
+    type: counter
+    unit: request
+    measurement_point: server
+    population: admission_attempts_rejected_by_queue_limit
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Admission attempts rejected by a queue limit, by reason.
+
+capabilities:
+  - {id: output_throughput, status: supported, source: generated_output_tokens}
+  - {id: prompt_throughput, status: supported, source: prompt_processed_tokens}
+  - {id: requests_active, status: supported, source: requests_active}
+  - {id: requests_waiting, status: supported, source: requests_waiting}
+  - {id: kv_cache_usage, status: supported, source: kv_cache_usage}
+  - {id: server_ttft, status: supported, source: server_ttft}
+  - {id: server_itl, status: supported, source: server_itl}
+  - {id: server_tpot, status: supported, source: server_tpot}
+  - {id: prefix_cache_hit_rate, status: supported, source: prefix_cache_hits,
+     limitation: "requires rate(vllm:prefix_cache_queries_total) > 0; absent when idle"}
+  - {id: prompt_cache_reuse, status: supported, source: prompt_tokens_by_source}
+  - {id: waiting_reason, status: supported, source: requests_waiting_by_reason}
+  - {id: admission_rejections, status: supported, source: admission_rejections}
+  - {id: preemptions, status: supported, source: request_preemptions}
+  - {id: request_completions, status: supported, source: request_success}
+  - {id: server_e2e_latency, status: supported, source: server_e2e_latency}
+  - {id: client_first_content, status: unsupported, limitation: "requires active SSE probe (PROBE-01)"}

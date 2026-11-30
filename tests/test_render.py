@@ -58,3 +58,23 @@ def test_dashboards_never_zero_fill_and_source_kind_single_select():
         assert all('source_kind="$source_kind"' in e for e in data_exprs)
         sk = next(v for v in dash["templating"]["list"] if v["name"] == "source_kind")
         assert sk["multi"] is False and sk["includeAll"] is False
+
+
+def test_two_vllm_targets_do_not_produce_duplicate_recording_rules(tmp_path):
+    # Regression (LIVE-01): a real inventory with two vLLM targets rendered
+    # `inferenceops:histogram_incomplete` twice with identical labels; promtool rejects that.
+    raw = yaml.safe_load((ROOT / "config/demo-p1.yaml").read_text())
+    vllm = next(t for t in raw["targets"] if t["engine"] == "vllm")
+    clone = {**vllm, "id": "demo-vllm-02", "engine_instance_id": "demo-vllm-process-02",
+             "metrics": {**vllm["metrics"], "url": vllm["metrics"]["url"].replace("/01/", "/02/")},
+             "gpu_bindings": []}
+    raw["targets"].append(clone)
+    path = tmp_path / "two-vllm.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    rules = yaml.safe_load(render_all(load_inventory(path), str(path))["generated/inventory.yml"])
+    keys = [
+        (r["record"], tuple(sorted(r.get("labels", {}).items())))
+        for g in rules["groups"] for r in g["rules"] if "record" in r
+    ]
+    duplicates = {k for k in keys if keys.count(k) > 1}
+    assert not duplicates

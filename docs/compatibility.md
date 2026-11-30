@@ -1,15 +1,22 @@
 # Matriz de compatibilidade
 
-Estado em 2026-11-28. **Nenhuma engine real foi homologada.** Níveis conforme spec §10.3.
+Estado em 2026-11-30. Níveis conforme spec §10.3. `production-observed` significa: nomes, HELP, TYPE,
+labels e buckets conferidos contra a exposição `/metrics` real de uma implantação autorizada daquela
+versão (LIVE-01). Não identifica o ambiente e não é garantia para outras versões.
 
 | Engine | Perfil | Nível | Evidência | Escopo |
 |---|---|---|---|---|
 | llama.cpp | `llama-cpp-demo-v1` | **synthetic** | `tests/test_contracts.py`, `tests/rules/*`, demo | Apenas o fixture server deste repositório |
-| llama.cpp (build real) | — | planned | — | Depende de LIVE-01 (build, modo, snapshot sanitizado) |
+| llama.cpp b10864 | `llama-cpp-b10864-v1` | **production-observed** | `tests/test_observed_profiles.py`, `fixtures/sanitized/llama_cpp/` | Single-model, `--metrics`, 1 slot, sem speculative decoding |
 | vLLM V1 · v0.11.2 | `vllm-v1-0-11-2-demo-v1` | **synthetic** | `tests/test_vllm.py`, `tests/rules/vllm.test.yml`, demo | Um endpoint por instância. TTFT, ITL e TPOT separados. |
+| vLLM V1 · 0.21.0 | `vllm-v1-0-21-0-v1` | **production-observed** | `tests/test_observed_profiles.py`, `fixtures/sanitized/vllm/` | Runner pooling (embedding), ocioso: famílias de geração presentes sem observações |
+| vLLM V1 · 0.33.0 | `vllm-v1-0-33-0-v1` | **production-observed** | `tests/test_observed_profiles.py`, `fixtures/sanitized/vllm/` | Runner generate, TP=2, com requisições: TTFT e TPOT 1 obs./requisição, ITL 1 obs./token após o primeiro |
 | SGLang / Ollama | — | planned | — | ENGINE-02 (P2) |
 | NVIDIA DCGM Exporter 4.8.4 | `dcgm-4-8-4-demo-v1` | **synthetic** | `tests/test_dcgm.py`, `tests/rules/dcgm.test.yml` | GPU física, perfil legado normalizado em SI |
 | NVIDIA DCGM Exporter 4.9.0 | `dcgm-4-9-0-demo-v1` | **synthetic** | Mesmos testes | GPU física, nomes e unidades da versão 4.9 |
+
+Nenhum exporter de GPU foi observado em ambiente real. Antes de implantar DCGM, ver
+`docs/runbooks/gpu-health.md`: consultas NVML podem travar se o GSP da GPU não responde.
 
 ## Capacidades — `llama-cpp-demo-v1`
 
@@ -46,3 +53,22 @@ bytes de VRAM, temperatura em °C, potência em W e utilização em razão de 0 
 explícitos por endpoint. Uma incompatibilidade de versão perde famílias obrigatórias e não é
 preenchida com zero. Profiling, throttling e o contador de eventos XID dependem dos coletores e
 do hardware. O gauge de último XID tem semântica separada.
+
+## Capacidades — `llama-cpp-b10864-v1` (diferenças em relação ao demo)
+
+| Capacidade | Status | Fonte | Limitação |
+|---|---|---|---|
+| prompt_throughput | supported | `llamacpp:prompt_tokens_total` (rate) | HELP da build: tokens **computados, excluindo cache** |
+| prompt_cache_reuse | supported | `llamacpp:prompt_tokens_cached_total` (rate) | Entrada lógica = computados + cache, mesma janela |
+| server_ttft / server_tpot / kv_cache_usage | unsupported | — | Não expostos pela build |
+
+`llamacpp:n_tokens_max` vem com TYPE counter, mas é o maior comprimento de sequência já visto
+(high-water mark): nunca aplicar `rate()`.
+
+## Capacidades novas — vLLM 0.21.0 / 0.33.0
+
+| Capacidade | Status | Fonte | Versões |
+|---|---|---|---|
+| prompt_cache_reuse | supported | `vllm:prompt_tokens_by_source_total{source}` | 0.21.0, 0.33.0 |
+| waiting_reason | supported | `vllm:num_requests_waiting_by_reason{reason}` (soma = `num_requests_waiting`) | 0.21.0, 0.33.0 |
+| admission_rejections | supported | `vllm:admission_rejections_total{reason}` (sem label `engine`) | 0.33.0 |

@@ -206,7 +206,9 @@ def render_inventory_rules(inv: Inventory, contracts: dict[str, Contract]) -> di
                 expected.append({
                     "record": "inferenceops:histogram_incomplete",
                     "expr": missing_expr,
-                    "labels": {"metric": name},
+                    # target_id keeps one rule per target; without it two targets of the same
+                    # profile render identical (record, labels) pairs that promtool rejects.
+                    "labels": {"metric": name, "target_id": t.id},
                 })
                 missing_expr = f"inferenceops:histogram_incomplete{_sel(ident | {'metric': name})}"
                 condition = "absent or incomplete"

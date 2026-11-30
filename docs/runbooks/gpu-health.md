@@ -11,3 +11,18 @@
    serving metrics for each bound workload. Device readings cannot attribute load to a model.
 
 Production interventions follow the host's maintenance and incident process.
+
+## Before querying an unknown GPU host (lesson from LIVE-01)
+
+`nvidia-smi` and NVML-based exporters (DCGM) send RPCs to each GPU's GSP firmware. If a GSP is
+already unresponsive, a "read-only" query can block for ~75 s per GPU, log Xid 175 (GSP RPC timeout)
+and move the GPU to "GPU Reset Required" (Xid 154). On a shared production host this can end in a
+reboot.
+
+1. Read the kernel log first, without touching the GPUs:
+   `journalctl -k -b | grep -iE 'NVRM|Xid'`. Any Xid 79/119/154/175 → stop and involve the owner.
+2. Map GPUs passively: `/proc/driver/nvidia/gpus/*/information` (bus id → minor), container
+   `/dev/nvidiaN` mounts, `CUDA_VISIBLE_DEVICES` in unit files.
+3. If an NVML query is still needed, run it once with a short `timeout`, never in a loop, and never
+   retry after a timeout.
+4. Check persistence mode with the owner before deploying a continuously polling exporter.

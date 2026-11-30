@@ -1,0 +1,202 @@
+# Metric contract for llama-server build b10864 (commit 5d806aa25), single-model mode, `--metrics`.
+# validation_level=production-observed: family names, HELP text and TYPE lines were compared with
+# a real /metrics exposition of this build (LIVE-01, 2026-11-30). The committed fixture keeps the
+# structure only; values are replaced. Nothing here identifies the observed deployment.
+# Observed scope: single-model instance (no router), one slot, speculative decoding disabled.
+profile_id: llama-cpp-b10864-v1
+engine: llama_cpp
+validation_level: production-observed
+source_revision: b10864-5d806aa25
+reference_revision: "llama.cpp b10864 (5d806aa25), observed /metrics exposition"
+fixture_kind: sanitized-observed
+notes:
+  - >-
+    Throughput gauges (`predicted_tokens_seconds`, `prompt_tokens_seconds`) are engine-windowed and
+    are reset by llama-server on each /metrics read; a single scrape path per instance is mandatory.
+  - >-
+    HELP of `llamacpp:prompt_tokens_total` in this build: "Number of prompt tokens processed,
+    excluding cached tokens". It counts COMPUTED prompt tokens. Reused tokens are counted separately
+    in `llamacpp:prompt_tokens_cached_total`; logical input = processed + cached (same instance,
+    same window). Never sum either with generated tokens.
+  - >-
+    `llamacpp:n_tokens_max` is exposed with TYPE counter but is a high-water mark ("Largest observed
+    sequence length"). Never apply rate()/increase(); it is not current KV or VRAM occupancy.
+  - No `model` label was exposed in single-model mode; model identity comes from the inventory alias.
+
+families:
+  - metric_id: generated_output_tokens
+    name: llamacpp:tokens_predicted_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: generation_processed_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Number of generation tokens processed.
+
+  - metric_id: prompt_processed_tokens
+    name: llamacpp:prompt_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prompt_tokens_computed_excluding_cache
+    scope: engine_instance
+    required: true
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Prompt tokens computed by the engine, excluding tokens reused from the cache.
+
+  - metric_id: prompt_cached_tokens
+    name: llamacpp:prompt_tokens_cached_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: prompt_tokens_reused_from_cache
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: independent_replicas}
+    description: Prompt tokens reused from the cache (not recomputed).
+
+  - metric_id: requests_active
+    name: llamacpp:requests_processing
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_in_slots
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Number of requests processing.
+
+  - metric_id: requests_waiting
+    name: llamacpp:requests_deferred
+    type: gauge
+    unit: request
+    measurement_point: server
+    population: requests_deferred_by_this_instance
+    scope: engine_instance
+    required: true
+    aggregation: {operation: sum, allowed_across: independent_replicas}
+    description: Number of requests deferred.
+
+  - metric_id: prompt_seconds
+    name: llamacpp:prompt_seconds_total
+    type: counter
+    unit: second
+    measurement_point: server
+    population: prompt_processing_time
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Total time spent processing prompts. Diagnostic only.
+
+  - metric_id: generation_seconds
+    name: llamacpp:tokens_predicted_seconds_total
+    type: counter
+    unit: second
+    measurement_point: server
+    population: generation_time
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Total time spent generating tokens. Diagnostic only.
+
+  - metric_id: decode_calls
+    name: llamacpp:n_decode_total
+    type: counter
+    unit: call
+    measurement_point: server
+    population: llama_decode_calls_excluding_speculative_and_multimodal
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Total llama_decode() calls. Diagnostic only.
+
+  - metric_id: max_sequence_length_seen
+    name: llamacpp:n_tokens_max
+    type: counter
+    unit: token
+    measurement_point: server
+    population: high_water_mark_since_start
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Largest observed sequence length (prompt + generation). High-water mark; never rate().
+
+  - metric_id: native_prompt_speed
+    name: llamacpp:prompt_tokens_seconds
+    type: gauge
+    unit: token_per_second
+    measurement_point: server
+    population: engine_internal_window
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Native prompt throughput gauge with engine-defined window. Never apply rate().
+
+  - metric_id: native_generation_speed
+    name: llamacpp:predicted_tokens_seconds
+    type: gauge
+    unit: token_per_second
+    measurement_point: server
+    population: engine_internal_window
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Native generation throughput gauge with engine-defined window. Never apply rate().
+
+  - metric_id: busy_slots_per_decode
+    name: llamacpp:n_busy_slots_per_decode
+    type: gauge
+    unit: slot
+    measurement_point: server
+    population: engine_internal
+    scope: engine_instance
+    required: false
+    aggregation: {operation: none, allowed_across: none}
+    description: Average number of busy slots per llama_decode() call. Engine-specific diagnostic.
+
+  - metric_id: spec_draft_tokens
+    name: llamacpp:spec_decode_num_draft_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: speculative_draft_tokens
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Speculative decoding draft tokens generated. Zero when speculation is disabled.
+
+  - metric_id: spec_accepted_tokens
+    name: llamacpp:spec_decode_num_accepted_tokens_total
+    type: counter
+    unit: token
+    measurement_point: server
+    population: speculative_accepted_tokens
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Speculative draft tokens accepted by the target model.
+
+  - metric_id: spec_drafts
+    name: llamacpp:spec_decode_num_drafts_total
+    type: counter
+    unit: step
+    measurement_point: server
+    population: speculative_verification_steps
+    scope: engine_instance
+    required: false
+    aggregation: {operation: rate_before_sum, allowed_across: none}
+    description: Speculative decoding verification steps.
+
+capabilities:
+  - {id: output_throughput, status: supported, source: generated_output_tokens}
+  - {id: prompt_throughput, status: supported, source: prompt_processed_tokens,
+     limitation: "computed tokens only; cached tokens are a separate family"}
+  - {id: prompt_cache_reuse, status: supported, source: prompt_cached_tokens}
+  - {id: requests_active, status: supported, source: requests_active}
+  - {id: requests_waiting, status: supported, source: requests_waiting}
+  - {id: server_ttft, status: unsupported, limitation: "no TTFT histogram in this build"}
+  - {id: server_tpot, status: unsupported, limitation: "no TPOT histogram in this build"}
+  - {id: kv_cache_usage, status: unsupported, limitation: "not exposed in this build"}
+  - {id: client_first_content, status: unsupported, limitation: "requires probe (PROBE-01)"}
