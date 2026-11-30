@@ -35,6 +35,20 @@ reach it, and prefer adding `~/.local/share/inferenceops/web.yml` (Prometheus
 [web configuration](https://prometheus.io/docs/prometheus/latest/configuration/https/)) for basic
 auth or TLS. The admin and lifecycle APIs stay disabled.
 
+### Basic auth (recommended when listening on the network)
+
+Generate a random password and a bcrypt hash on your workstation (keep both out of Git):
+
+```bash
+umask 077; mkdir -p secrets
+uv run --with 'bcrypt>=4,<5' python -c 'import bcrypt,secrets;p=secrets.token_urlsafe(32);open("secrets/prometheus-basic-auth","w").write(f"inferenceops:{p}\n");open("secrets/prometheus-web.yml","w").write("basic_auth_users:\n  inferenceops: "+bcrypt.hashpw(p.encode(),bcrypt.gensalt(10)).decode()+"\n")'
+```
+
+Configure the Grafana datasource with that user and password first (so there is no gap), then
+copy `prometheus-web.yml` to `~/.local/share/inferenceops/web.yml` on the host (`chmod 600`) and
+run `./install.sh real` again. Check with `curl -o /dev/null -w '%{http_code}' http://HOST:9091/-/ready`:
+it must answer `401` without credentials.
+
 ## 3. Survive reboots
 
 User services stop at logout unless lingering is enabled. An administrator runs once:
