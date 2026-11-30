@@ -13,7 +13,17 @@ export INFERENCEOPS_GRAFANA_PORT ?= 13000
 
 .PHONY: help bootstrap lint validate render render-check dashboards dashboards-check \
         check-config test test-py test-rules demo-up demo-scenario demo-status demo-down \
-        demo-clean test-integration ci
+        demo-clean test-integration ci console-bundle
+
+console-bundle: ## build the web console (standalone) into build/console.tgz
+	cd web && npm ci && NEXT_TELEMETRY_DISABLED=1 npm run build
+	rm -rf build/console && mkdir -p build/console/.next
+	cp -R web/.next/standalone/. build/console/
+	cp -R web/.next/static build/console/.next/static
+	if [ -d web/public ]; then cp -R web/public build/console/public; fi
+	find build/console -maxdepth 1 -name '.env*' -delete
+	tar -C build/console -czf build/console.tgz .
+	@echo "build/console.tgz ($$(du -h build/console.tgz | cut -f1))"
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-18s %s\n",$$1,$$2}'

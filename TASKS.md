@@ -128,3 +128,13 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - Evidência final do P1: 122 testes pytest, promtool, render determinístico e 11 testes da demo
   isolada. Host Operations conferido visualmente com métricas GPU e vLLM.
 - Homologação de coleta nativa e ativação em produção seguem pendentes.
+
+### WEB-01 — Console web (Next.js) · **em andamento**
+- ADR-020: console próprio substitui o Grafana como interface; Prometheus segue como única fonte.
+- Entregue (2026-11-30): visão executiva em tempo real (SSE), serviços, 8 GPUs, alertas; catálogo
+  fechado de consultas no servidor; auth Basic que falha fechado; en/pt-BR; claro/escuro; mobile.
+- Implantação: `make console-bundle` + `deploy/console/install.sh` (Node 24.17.0 com checksum,
+  systemd --user, sem root). Validado num host real: 401 sem/errada credencial, snapshot e SSE com
+  dados reais, capturas claro/escuro/mobile sem erros.
+- Falta (paridade com o Grafana): detalhe por engine (histogramas, caches), matriz de
+  compatibilidade, histórico de GPU/host, relatórios de benchmark.
