@@ -14,6 +14,10 @@ Runs as an unprivileged `systemd --user` service next to the standalone Promethe
 curl -s "https://api.telegram.org/bot$(cat ~/.config/inferenceops/telegram.token)/getUpdates" | grep -o '"chat":{"id":-\?[0-9]*'
 ```
 
+If delivery fails with `telegram: chat not found (400)`, the group was probably upgraded to a
+supergroup (for example after making the bot an admin), which changes its id to `-100…`. Run
+`getUpdates` again and use the id of the `supergroup` chat.
+
 ## 2. Store the secrets on the monitoring host (never in the repository)
 
 ```bash
@@ -21,7 +25,8 @@ install -m 600 /dev/null ~/.config/inferenceops/telegram.token
 install -m 600 /dev/null ~/.config/inferenceops/telegram.chat_id
 ```
 
-Write the token and the chat id into those files with an editor. The installer refuses files that
+Write the token and the chat id into those files with an editor, as the service user: files
+created with `sudo` belong to root and the installer cannot use them. The installer refuses files that
 are missing, empty or not mode `600`.
 
 ## 3. Install and test
