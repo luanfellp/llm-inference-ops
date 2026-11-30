@@ -42,6 +42,8 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
 | `CONSOLE_AUTH_DISABLED=1` | Local development only (ignored when `NODE_ENV=production`) |
 | `CONSOLE_STREAM_INTERVAL_MS` | SSE interval (default 15000) |
 | `OPENAI_ADMIN_KEY` | Optional. OpenAI **Admin** API key for the OpenAI page (usage and costs per API key). Without it the page says "not configured" |
+| `OPENAI_MONTHLY_BUDGET` | Optional. Monthly OpenAI budget (number). Enables the budget card and the `/api/metrics` export for budget alerts (ADR-022) |
+| `OPENAI_BUDGET_CURRENCY` | Optional, default `usd`. ISO-4217 currency of the budget |
 
 Generate the password hash: `printf '%s' 'your-password' | sha256sum`.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildOpenAiReport, openAiConfigFromEnv } from "@/lib/openai";
+import { buildOpenAiReport, fetchMonthSpend, monthBounds, monthlyBudgetFromEnv, openAiConfigFromEnv, renderOpenAiMetrics } from "@/lib/openai";
 
 const page = (data: unknown[], next: string | null = null) => ({ object: "page", data, has_more: next !== null, next_page: next });
 const list = (data: unknown[]) => ({ object: "list", data, has_more: false, first_id: null, last_id: null });
@@ -85,5 +85,43 @@ describe("buildOpenAiReport", () => {
 
   it("only accepts a short allowlist of periods", async () => {
     await expect(buildOpenAiReport(cfg, 400, NOW, vi.fn())).rejects.toThrow();
+  });
+});
+
+describe("monthly budget", () => {
+  it("parses and validates the declared budget", () => {
+    expect(monthlyBudgetFromEnv({})).toBeNull();
+    expect(monthlyBudgetFromEnv({ OPENAI_MONTHLY_BUDGET: "500" })).toEqual({ amount: 500, currency: "usd" });
+    expect(() => monthlyBudgetFromEnv({ OPENAI_MONTHLY_BUDGET: "-1" })).toThrow();
+    expect(() => monthlyBudgetFromEnv({ OPENAI_MONTHLY_BUDGET: "500", OPENAI_BUDGET_CURRENCY: "dollars" })).toThrow();
+  });
+
+  it("uses UTC calendar month bounds", () => {
+    const now = Date.UTC(2026, 1, 15, 12) / 1000; // 15 Feb 2026
+    expect(monthBounds(now)).toEqual({ start: Date.UTC(2026, 1, 1) / 1000, end: Date.UTC(2026, 2, 1) / 1000 });
+  });
+
+  it("sums month-to-date spend from the month start", async () => {
+    const now = Date.UTC(2026, 1, 15, 12) / 1000;
+    const { fetchImpl, calls } = api({
+      "/v1/organization/costs": [page([
+        { object: "bucket", start_time: 0, end_time: 0, results: [{ amount: { value: 10.5, currency: "USD" }, api_key_id: null, project_id: null, line_item: null }] },
+        { object: "bucket", start_time: 0, end_time: 0, results: [{ amount: { value: 2, currency: "usd" }, api_key_id: null, project_id: null, line_item: null }] },
+      ])],
+    });
+    const r = await fetchMonthSpend(cfg, now, fetchImpl);
+    expect(r).toEqual({ state: "ok", start: Date.UTC(2026, 1, 1) / 1000, end: Date.UTC(2026, 2, 1) / 1000, spend: { usd: 12.5 } });
+    expect(new URL(calls[0]).searchParams.get("start_time")).toBe(String(Date.UTC(2026, 1, 1) / 1000));
+  });
+
+  it("exports spend and budget, and never invents spend after a failed read", () => {
+    const ok = renderOpenAiMetrics({ state: "ok", start: 100, end: 200, spend: {} }, { amount: 500, currency: "usd" }, 150);
+    expect(ok).toContain('inferenceops_openai_month_spend{currency="usd"} 0');
+    expect(ok).toContain('inferenceops_openai_month_budget{currency="usd"} 500');
+    expect(ok).toContain("inferenceops_openai_costs_up 1");
+    const failed = renderOpenAiMetrics({ state: "error", message: "x" }, { amount: 500, currency: "usd" }, 150);
+    expect(failed).toContain("inferenceops_openai_costs_up 0");
+    expect(failed).not.toContain("inferenceops_openai_month_spend");
+    expect(renderOpenAiMetrics({ state: "not_configured" }, null, null)).toBe("");
   });
 });

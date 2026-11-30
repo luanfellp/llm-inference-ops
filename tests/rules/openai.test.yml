@@ -1,0 +1,103 @@
+# promtool unit tests for the OpenAI monthly budget (ADR-022). Self-contained.
+# promtool starts at the Unix epoch: the "month" is 1970-01 (31 days = 2678400 s).
+rule_files:
+- ../../monitoring/rules/openai.yml
+- ../../monitoring/alerts/openai.yml
+evaluation_interval: 1m
+tests:
+- name: budget 80%, 100% and projected overrun
+  interval: 1m
+  input_series:
+  # 50 USD until 100h, 85 USD until 110h, then 120 USD; budget 100 USD.
+  - series: inferenceops_openai_month_spend{job="inferenceops-cost-console",target_kind="cost_exporter",currency="usd"}
+    values: 50x5999 85x599 120x600
+  - series: inferenceops_openai_month_budget{job="inferenceops-cost-console",target_kind="cost_exporter",currency="usd"}
+    values: 100x7200
+  - series: inferenceops_openai_month_start_timestamp_seconds{job="inferenceops-cost-console",target_kind="cost_exporter"}
+    values: 0x7200
+  - series: inferenceops_openai_month_end_timestamp_seconds{job="inferenceops-cost-console",target_kind="cost_exporter"}
+    values: 2678400x7200
+  - series: inferenceops_openai_costs_up{job="inferenceops-cost-console",target_kind="cost_exporter"}
+    values: 1x7200
+  - series: inferenceops_openai_costs_last_success_timestamp_seconds{job="inferenceops-cost-console",target_kind="cost_exporter"}
+    values: 0+60x7200
+  promql_expr_test:
+  - expr: inferenceops:openai_month_projected_spend
+    eval_time: 10h
+    exp_samples: []  # less than 10% of the month elapsed: no projection
+  - expr: inferenceops:openai_month_projected_spend
+    eval_time: 93h  # elapsed = 334800 / 2678400 = 0.125
+    exp_samples:
+    - labels: inferenceops:openai_month_projected_spend{job="inferenceops-cost-console",target_kind="cost_exporter",currency="usd"}
+      value: 400
+  alert_rule_test:
+  - eval_time: 10h
+    alertname: OpenAiMonthlyBudgetProjectedOverrun
+    exp_alerts: []
+  - eval_time: 93h
+    alertname: OpenAiMonthlyBudgetProjectedOverrun
+    exp_alerts:
+    - exp_labels: {severity: warning, job: inferenceops-cost-console, target_kind: cost_exporter, currency: usd}
+      exp_annotations:
+        summary: OpenAI spend is on pace for 400 usd, above the monthly budget
+        description: >-
+          Linear projection of month-to-date spend exceeds the declared budget. The pace has
+          held for 6h; a one-off batch job can trigger this, so check the per-key costs.
+        runbook_url: docs/runbooks/openai-budget.md
+  - eval_time: 93h
+    alertname: OpenAiMonthlyBudgetHigh
+    exp_alerts: []
+  - eval_time: 101h
+    alertname: OpenAiMonthlyBudgetHigh
+    exp_alerts:
+    - exp_labels: {severity: warning, job: inferenceops-cost-console, target_kind: cost_exporter, currency: usd}
+      exp_annotations:
+        summary: OpenAI spend at 85% of the monthly budget (usd)
+        description: More than 80% of the declared monthly OpenAI budget is spent.
+        runbook_url: docs/runbooks/openai-budget.md
+  - eval_time: 101h  # 80%+ suppresses the projection alert
+    alertname: OpenAiMonthlyBudgetProjectedOverrun
+    exp_alerts: []
+  - eval_time: 111h
+    alertname: OpenAiMonthlyBudgetHigh
+    exp_alerts: []
+  - eval_time: 111h
+    alertname: OpenAiMonthlyBudgetExceeded
+    exp_alerts:
+    - exp_labels: {severity: critical, job: inferenceops-cost-console, target_kind: cost_exporter, currency: usd}
+      exp_annotations:
+        summary: OpenAI spend reached 120% of the monthly budget (usd)
+        description: >-
+          Month-to-date spend reported by the OpenAI Costs API is at or above the declared
+          monthly budget. Check the per-key breakdown in the console (OpenAI page) and the
+          organization's usage limits before requests start failing.
+        runbook_url: docs/runbooks/openai-budget.md
+  - eval_time: 111h
+    alertname: OpenAiCostDataUnavailable
+    exp_alerts: []
+
+- name: failed Costs API reads are reported, never read as zero spend
+  interval: 1m
+  input_series:
+  - series: inferenceops_openai_costs_up{job="inferenceops-cost-console",target_kind="cost_exporter"}
+    values: 0x60
+  - series: inferenceops_openai_month_budget{job="inferenceops-cost-console",target_kind="cost_exporter",currency="usd"}
+    values: 100x60
+  promql_expr_test:
+  - expr: inferenceops:openai_month_budget_used_ratio
+    eval_time: 40m
+    exp_samples: []
+  alert_rule_test:
+  - eval_time: 20m
+    alertname: OpenAiCostDataUnavailable
+    exp_alerts: []
+  - eval_time: 40m
+    alertname: OpenAiCostDataUnavailable
+    exp_alerts:
+    - exp_labels: {severity: warning, job: inferenceops-cost-console, target_kind: cost_exporter}
+      exp_annotations:
+        summary: OpenAI cost data could not be read for 30m; budget alerts are blind
+        description: >-
+          The console could not read the OpenAI Costs API (admin key rejected, network or
+          rate limit). Budget alerts cannot fire while this lasts. This is NOT zero spend.
+        runbook_url: docs/runbooks/openai-budget.md

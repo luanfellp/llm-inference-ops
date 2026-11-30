@@ -1,0 +1,21 @@
+# OpenAI monthly budget (ADR-022). Inputs come from the web console's /api/metrics, which reads the
+# OpenAI Costs API with an Admin key. OpenAI has no supported "remaining balance" endpoint, so the
+# ceiling is an operator-declared monthly budget. No zero-filling: without a budget or without a
+# successful Costs API read, these rules produce nothing.
+groups:
+  - name: inferenceops_openai_budget
+    rules:
+      - record: inferenceops:openai_month_budget_used_ratio
+        expr: inferenceops_openai_month_spend / inferenceops_openai_month_budget
+
+      - record: inferenceops:openai_month_elapsed_ratio
+        expr: |
+          (time() - inferenceops_openai_month_start_timestamp_seconds)
+          / (inferenceops_openai_month_end_timestamp_seconds - inferenceops_openai_month_start_timestamp_seconds)
+
+      # Linear projection, only once 10% of the month has elapsed (earlier it is mostly noise).
+      - record: inferenceops:openai_month_projected_spend
+        expr: |
+          inferenceops_openai_month_spend
+          / ignoring(currency) group_left()
+            (inferenceops:openai_month_elapsed_ratio >= 0.1)

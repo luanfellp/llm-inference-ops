@@ -24,7 +24,23 @@ CONSOLE_USERNAME=viewer
 CONSOLE_PASSWORD_SHA256=<printf '%s' 'password' | sha256sum>
 # optional: OpenAI usage and costs page (organization Admin API key)
 OPENAI_ADMIN_KEY=sk-admin-...
+# optional: monthly OpenAI budget for the budget card and alerts (ADR-022)
+OPENAI_MONTHLY_BUDGET=500
+OPENAI_BUDGET_CURRENCY=usd
 ```
+
+With a budget set, `/api/metrics` (behind the same Basic auth) exports month-to-date spend and the
+budget for Prometheus. Declare it in the inventory so Prometheus scrapes it every 5 minutes:
+
+```yaml
+cost_exporters:
+  - id: cost-console
+    host_id: monitoring-host
+    metrics: {url: "http://127.0.0.1:3300/api/metrics"}
+    basic_auth: {username: viewer, password_file: /home/USER/.config/inferenceops/console.password}
+```
+
+`console.password` holds the plain console password (mode `600`), read only by Prometheus.
 
 The installer refuses to start without console credentials and rejects `CONSOLE_AUTH_DISABLED`.
 

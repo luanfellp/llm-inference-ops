@@ -4,8 +4,9 @@ import type { EChartsOption } from "echarts";
 import { TopBar, useApp } from "@/components/AppShell";
 import { EChart } from "@/components/EChart";
 import { Kpi } from "@/components/sections";
-import { DASH, fmtCompact, type Locale } from "@/lib/format";
+import { DASH, fmtCompact, fmtNumber, type Locale } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
+import type { BudgetView } from "@/lib/budget";
 import type { KeyReport, Money, OpenAiReport } from "@/lib/openai";
 
 type Payload = OpenAiReport & { cachedAt?: number };
@@ -90,6 +91,68 @@ function KeyRow({ k, max, t, locale }: { k: KeyReport; max: number; t: Dict; loc
   );
 }
 
+function useBudget() {
+  const [data, setData] = useState<BudgetView | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/openai/budget", { cache: "no-store" });
+        const body = (await res.json()) as BudgetView;
+        if (!cancelled) setData(body);
+      } catch {
+        if (!cancelled) setData({ state: "error", message: "console unreachable" });
+      }
+    };
+    load();
+    const t = setInterval(load, 5 * 60_000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, []);
+  return data;
+}
+
+function BudgetCard({ t, locale }: { t: Dict; locale: Locale }) {
+  const b = useBudget();
+  if (!b || b.state === "not_configured") {
+    return b ? <p className="text-sm mb-4" style={{ color: "var(--ink-2)" }}>{t.bgNotConfigured}</p> : null;
+  }
+  if (b.state !== "ok") {
+    return (
+      <section className="card p-5 mb-4 rise" style={{ borderColor: "var(--bad)" }}>
+        <h2 className="label">{t.bgTitle}</h2>
+        <p className="num text-sm mt-1" style={{ color: "var(--bad)" }}>{b.message}</p>
+      </section>
+    );
+  }
+  const m = (v: number) => money({ [b.budget.currency]: v }, locale);
+  const willExceed = b.projected !== null && b.projected > b.budget.amount;
+  const tone = b.usedRatio >= 1 ? "var(--bad)" : b.usedRatio >= 0.8 || willExceed ? "var(--warn)" : "var(--ok)";
+  const status = b.usedRatio >= 1 ? t.bgOver : b.usedRatio >= 0.8 ? t.bgNear : willExceed ? t.bgWillExceed : t.bgOnTrack;
+  const pct = Math.min(1, b.usedRatio);
+  const ends = new Date((b.end - 1) * 1000).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+  return (
+    <section className="card p-5 mb-4 rise" style={{ borderColor: tone }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="label">{t.bgTitle}</h2>
+        <span className="text-sm font-semibold" style={{ color: tone }}>{status}</span>
+      </div>
+      <p className="mt-2">
+        <span className="num text-3xl font-semibold">{m(b.spent)}</span>
+        <span style={{ color: "var(--ink-2)" }}> {t.bgOf} <b className="num">{m(b.budget.amount)}</b> · {fmtNumber(b.usedRatio * 100, locale, 0)}% {t.bgUsed}</span>
+      </p>
+      <div className="relative h-3 rounded-full mt-3" style={{ background: "var(--line)" }}
+        role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(b.usedRatio * 100)} aria-label={t.bgTitle}>
+        <div className="h-3 rounded-full" style={{ width: `${pct * 100}%`, background: tone, transition: "width 600ms ease" }} />
+        <div className="absolute top-[-3px] h-[18px] w-px" style={{ left: "80%", background: "var(--ink-2)" }} title="80%" />
+      </div>
+      <p className="text-sm mt-2 flex flex-wrap gap-x-6 gap-y-1" style={{ color: "var(--ink-2)" }}>
+        <span>{b.projected === null ? t.bgProjectionLater : <>{t.bgProjected}: <b className="num" style={{ color: willExceed ? "var(--warn)" : "var(--ink)" }}>{m(b.projected)}</b></>}</span>
+        <span>{t.bgResets} <span className="num">{ends}</span></span>
+      </p>
+    </section>
+  );
+}
+
 export function OpenAiUsage() {
   const { t, locale } = useApp();
   const [days, setDays] = useState<number>(7);
@@ -123,6 +186,7 @@ export function OpenAiUsage() {
         ))}
       </div>
 
+      {data?.state !== "not_configured" && <BudgetCard t={t} locale={locale} />}
       {data === null && <p className="card absent p-10 text-center" style={{ color: "var(--ink-2)" }}>{t.connecting}</p>}
       {data?.state === "not_configured" && (
         <section className="card p-8 rise">

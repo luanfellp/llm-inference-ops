@@ -1,0 +1,60 @@
+# OpenAI budget alerts (ADR-022). Thresholds: 80% used (warning), 100% used (critical), projected
+# overrun (warning, after 10% of the month). Costs are consolidated by OpenAI per day, so spend can
+# lag real usage by hours: these alerts are an early warning, not a hard spending stop.
+# A scrape failure of the console is covered by the generic TargetDown alert (inferenceops.yml).
+groups:
+  - name: inferenceops_openai_alerts
+    rules:
+      - alert: OpenAiMonthlyBudgetExceeded
+        expr: inferenceops:openai_month_budget_used_ratio >= 1
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpenAI spend reached {{ $value | humanizePercentage }} of the monthly budget ({{ $labels.currency }})"
+          description: >-
+            Month-to-date spend reported by the OpenAI Costs API is at or above the declared
+            monthly budget. Check the per-key breakdown in the console (OpenAI page) and the
+            organization's usage limits before requests start failing.
+          runbook_url: docs/runbooks/openai-budget.md
+
+      - alert: OpenAiMonthlyBudgetHigh
+        expr: |
+          inferenceops:openai_month_budget_used_ratio >= 0.8
+          unless inferenceops:openai_month_budget_used_ratio >= 1
+        labels:
+          severity: warning
+        annotations:
+          summary: "OpenAI spend at {{ $value | humanizePercentage }} of the monthly budget ({{ $labels.currency }})"
+          description: More than 80% of the declared monthly OpenAI budget is spent.
+          runbook_url: docs/runbooks/openai-budget.md
+
+      - alert: OpenAiMonthlyBudgetProjectedOverrun
+        expr: |
+          (
+            inferenceops:openai_month_projected_spend > inferenceops_openai_month_budget
+          )
+          unless inferenceops:openai_month_budget_used_ratio >= 0.8
+        for: 6h
+        labels:
+          severity: warning
+        annotations:
+          summary: "OpenAI spend is on pace for {{ $value | humanize }} {{ $labels.currency }}, above the monthly budget"
+          description: >-
+            Linear projection of month-to-date spend exceeds the declared budget. The pace has
+            held for 6h; a one-off batch job can trigger this, so check the per-key costs.
+          runbook_url: docs/runbooks/openai-budget.md
+
+      - alert: OpenAiCostDataUnavailable
+        expr: |
+          inferenceops_openai_costs_up == 0
+          or
+          time() - inferenceops_openai_costs_last_success_timestamp_seconds > 3 * 3600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "OpenAI cost data could not be read for 30m; budget alerts are blind"
+          description: >-
+            The console could not read the OpenAI Costs API (admin key rejected, network or
+            rate limit). Budget alerts cannot fire while this lasts. This is NOT zero spend.
+          runbook_url: docs/runbooks/openai-budget.md

@@ -138,3 +138,11 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
   dados reais, capturas claro/escuro/mobile sem erros.
 - Falta (paridade com o Grafana): detalhe por engine (histogramas, caches), matriz de
   compatibilidade, histórico de GPU/host, relatórios de benchmark.
+
+### ALERT-01 — Alertas no Telegram e orçamento da OpenAI · **em andamento**
+- [x] Alertmanager 0.34.2 sem root com Telegram (`deploy/alertmanager/`), config validada por amtool
+- [x] `/api/metrics` no console: gasto do mês (UTC), orçamento declarado, sucesso da leitura
+- [x] `cost_exporters` no inventário; regras e alertas `openai` com testes promtool
+- [x] Card de orçamento na página OpenAI
+- [ ] Bot do Telegram criado e mensagem de teste recebida no ambiente real
+- [ ] Admin key e `OPENAI_MONTHLY_BUDGET` configurados; alerta validado com dados reais
