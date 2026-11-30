@@ -88,6 +88,12 @@ Without make: `uv run inferenceops render --config config/demo.yaml --output bui
 
 Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 
+## Web console
+
+`web/` is a real-time Next.js console (ADR-020) that reads the same Prometheus through a closed,
+server-side query catalog and streams updates over SSE. It is replacing Grafana as the interface;
+see [web/README.md](web/README.md) for configuration and the parity checklist.
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host
