@@ -22,6 +22,8 @@ PROMETHEUS_USERNAME=inferenceops
 PROMETHEUS_PASSWORD=...
 CONSOLE_USERNAME=viewer
 CONSOLE_PASSWORD_SHA256=<printf '%s' 'password' | sha256sum>
+# optional: OpenAI usage and costs page (organization Admin API key)
+OPENAI_ADMIN_KEY=sk-admin-...
 ```
 
 The installer refuses to start without console credentials and rejects `CONSOLE_AUTH_DISABLED`.

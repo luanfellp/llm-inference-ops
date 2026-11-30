@@ -19,6 +19,18 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
   is aggregated (`avg/min/max_over_time`) so short events are never skipped between steps.
 - Results are explicit: `ok`, `absent` (no data — rendered hatched, never as 0) or `error`.
 - One `source_kind` per view (default `native`); synthetic and production data never mix.
+- Charts break lines where samples are missing (no line is drawn through absent data); sparse
+  series show markers so an isolated measurement stays visible.
+
+## Pages
+
+- **Overview** (`/`): throughput, tokens, services, queue, per-model share, 8-GPU grid, alerts.
+- **Engines** (`/engines`): per service — throughput, running/waiting, TTFT/ITL/TPOT p50/p95/p99,
+  KV and prefix cache, completions by finish reason, preemptions. Panels the engine profile does not
+  expose say so (with the profile's own limitation text) instead of showing an empty chart.
+- **OpenAI** (`/openai`): usage and costs per API key from the OpenAI organization Admin API
+  (ADR-021): cost per day, requests and tokens per key, models per key, last use, idle keys,
+  cost not attributed to a key. Cached 5 minutes server-side; the admin key never reaches the browser.
 
 ## Configuration (environment)
 
@@ -29,6 +41,7 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
 | `CONSOLE_USERNAME` / `CONSOLE_PASSWORD_SHA256` | Console login; **without them every request is refused** |
 | `CONSOLE_AUTH_DISABLED=1` | Local development only (ignored when `NODE_ENV=production`) |
 | `CONSOLE_STREAM_INTERVAL_MS` | SSE interval (default 15000) |
+| `OPENAI_ADMIN_KEY` | Optional. OpenAI **Admin** API key for the OpenAI page (usage and costs per API key). Without it the page says "not configured" |
 
 Generate the password hash: `printf '%s' 'your-password' | sha256sum`.
 
@@ -48,7 +61,7 @@ npm run build && PROMETHEUS_URL=http://127.0.0.1:19090 CONSOLE_USERNAME=me CONSO
 - [x] Services with status and first-token latency (where the engine measures it)
 - [x] GPUs: VRAM, usage, temperature, power, XID health, model bindings
 - [x] Active alerts
-- [ ] Engine detail (llama.cpp, vLLM): latency histograms (TTFT/ITL/TPOT), KV and prefix cache
+- [x] Engine detail (llama.cpp, vLLM): latency quantiles (TTFT/ITL/TPOT), KV and prefix cache, finish reasons, preemptions
 - [ ] Telemetry & compatibility matrix (capabilities per profile, scrape freshness)
 - [ ] Host operations (node exporter) and GPU history charts
 - [ ] Benchmark/experiment reports

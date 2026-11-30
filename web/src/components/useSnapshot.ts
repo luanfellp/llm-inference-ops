@@ -27,13 +27,15 @@ export function useSnapshot(window: string, sourceKind = "native") {
 export type SeriesPayload = RangeResult & { id: string; step?: number };
 
 /** Range series for charts, refreshed every minute. */
-export function useSeries(id: string, window: string, sourceKind = "native") {
+export function useSeries(id: string, window: string, sourceKind = "native", model?: string) {
   const [data, setData] = useState<SeriesPayload | null>(null);
   useEffect(() => {
+    if (!id) return; // disabled (e.g. capability not exposed by this engine): nothing to fetch
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch(`/api/series?id=${id}&window=${window}&sk=${sourceKind}`, { cache: "no-store" });
+        const m = model ? `&model=${encodeURIComponent(model)}` : "";
+        const res = await fetch(`/api/series?id=${id}&window=${window}&sk=${sourceKind}${m}`, { cache: "no-store" });
         const body = (await res.json()) as SeriesPayload;
         if (!cancelled) setData(body);
       } catch {
@@ -43,7 +45,7 @@ export function useSeries(id: string, window: string, sourceKind = "native") {
     load();
     const t = setInterval(load, 60_000);
     return () => { cancelled = true; clearInterval(t); };
-  }, [id, window, sourceKind]);
+  }, [id, window, sourceKind, model]);
   return data;
 }
 

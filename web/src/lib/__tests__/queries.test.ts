@@ -45,3 +45,27 @@ describe("range queries", () => {
     expect(() => rangeExpr(RANGE_QUERIES[0], { sourceKind: "native", range: "5m" }, 1.5)).toThrow();
   });
 });
+
+import { ENGINE_RANGE_QUERIES } from "@/lib/queries";
+
+describe("engine detail queries", () => {
+  it("are scoped to one model and one source_kind", () => {
+    for (const q of ENGINE_RANGE_QUERIES) {
+      const e = renderQuery(q, { sourceKind: "native", range: "5m", model: "model-a" });
+      expect(e, q.id).toContain('model_alias="model-a"');
+      expect(e, q.id).toContain('source_kind="native"');
+      expect(e, q.id).not.toContain("{MODEL}");
+    }
+  });
+  it("require a model and reject label injection", () => {
+    const q = ENGINE_RANGE_QUERIES[0];
+    expect(() => renderQuery(q, { sourceKind: "native", range: "5m" })).toThrow();
+    expect(() => renderQuery(q, { sourceKind: "native", range: "5m", model: 'a"} or up{x="' })).toThrow();
+    expect(() => renderQuery(q, { sourceKind: "native", range: "5m", model: "a".repeat(129) })).toThrow();
+  });
+  it("label each latency quantile instead of mixing them", () => {
+    const ttft = ENGINE_RANGE_QUERIES.find((q) => q.id === "engineTtft")!;
+    const e = renderQuery(ttft, { sourceKind: "native", range: "5m", model: "m" });
+    for (const q of ["p50", "p95", "p99"]) expect(e).toContain(`"quantile", "${q}"`);
+  });
+});
