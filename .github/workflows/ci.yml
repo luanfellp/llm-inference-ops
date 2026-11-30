@@ -30,3 +30,23 @@ jobs:
       - name: Teardown
         if: always()
         run: make demo-clean
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          PROMETHEUS_URL: http://127.0.0.1:9 # build never contacts Prometheus

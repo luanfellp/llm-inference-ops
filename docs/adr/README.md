@@ -65,3 +65,17 @@ Docker, sem root; exige `loginctl enable-linger` uma vez para sobreviver a reboo
 Os dashboards usavam o uid fixo `prometheus`. Num Grafana existente esse uid pode ser outro
 servidor, e os painéis mostrariam dados errados sem erro. Todos os dashboards agora têm a variável
 `datasource` (tipo prometheus) como primeira variável e todas as queries usam `${datasource}`.
+
+### ADR-020 — Console web (Next.js) substitui o Grafana como interface
+Decisão do mantenedor (2026-11-30): uma interface própria reúne todas as features (visão executiva,
+serviços, GPUs, compatibilidade, alertas, benchmarks) para público técnico e não técnico, em tempo
+real. Revoga a restrição "sem frontend próprio" do P0, com estas condições:
+- **Prometheus continua sendo a única fonte**: sem banco novo; a web lê a API HTTP do Prometheus.
+- **Catálogo fechado de consultas no servidor**: o navegador pede consultas por nome; nunca envia
+  PromQL arbitrário. Credenciais do Prometheus ficam só no servidor (variáveis de ambiente).
+- **Mesmas regras de honestidade**: ausência ≠ zero (estados `absent`/`error` explícitos), um
+  `source_kind` por vez, origem de cada número indicada.
+- **Tempo real por SSE** a partir do servidor, no ritmo do scrape (15 s), sem polling do navegador
+  direto no Prometheus.
+- Implantação no host de monitoramento sem root (Node + `output: standalone`), atrás de autenticação.
+- O Grafana segue no ar até a web atingir paridade (checklist em `web/README.md`).

@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-2: #faf8f5;
+  --ink: #15131a;
+  --ink-2: #5d5866;
+  --line: #e4e0d8;
+  --brand: #6d3cff;
+  --brand-soft: #ece5ff;
+  --ok: #0f9d6b;
+  --ok-soft: #e1f5ec;
+  --warn: #d97a06;
+  --warn-soft: #fdf0dc;
+  --bad: #d6263b;
+  --bad-soft: #fde4e7;
+  --absent: #a9a3b3;
+  --shadow: 0 1px 0 rgba(21, 19, 26, 0.04), 0 8px 24px -12px rgba(21, 19, 26, 0.18);
+  --radius: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0c11; --surface: #16141c; --surface-2: #1c1a23; --ink: #f1eef7; --ink-2: #a39daf;
+    --line: #2a2733; --brand: #9b7bff; --brand-soft: #241d3d; --ok: #2fcf93; --ok-soft: #10291f;
+    --warn: #f3a33a; --warn-soft: #2e2210; --bad: #ff5a6e; --bad-soft: #33151b; --absent: #5e5868;
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0c11; --surface: #16141c; --surface-2: #1c1a23; --ink: #f1eef7; --ink-2: #a39daf;
+  --line: #2a2733; --brand: #9b7bff; --brand-soft: #241d3d; --ok: #2fcf93; --ok-soft: #10291f;
+  --warn: #f3a33a; --warn-soft: #2e2210; --bad: #ff5a6e; --bad-soft: #33151b; --absent: #5e5868;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+@theme inline {
+  --font-display: var(--font-grotesk);
+  --font-mono: var(--font-jbmono);
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-grotesk), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.num { font-family: var(--font-jbmono), ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+/* "no measurement" is visually distinct from zero: diagonal hatch, muted */
+.absent { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--absent) 18%, transparent) 6px 7px); }
+.pulse { animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+.rise { animation: rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pulse, .rise { animation: none; } }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
