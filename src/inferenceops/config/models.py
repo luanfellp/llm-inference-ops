@@ -16,6 +16,8 @@ _DURATION = re.compile(r"^(\d+)(ms|s|m|h|d)$")
 _UNIT_SECONDS = {"ms": 0.001, "s": 1, "m": 60, "h": 3600, "d": 86400}
 
 Engine = Literal["llama_cpp", "vllm"]
+GpuProvider = Literal["nvidia_dcgm"]
+GPU_UUID_PATTERN = r"^GPU-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
 Environment = Literal["demo", "lab", "production"]
 SourceKind = Literal["native", "probe", "benchmark", "synthetic"]
 ValidationLevel = Literal["planned", "synthetic", "fixture-tested", "lab-validated",
@@ -86,6 +88,8 @@ class MetricsEndpoint(Strict):
                              "use metrics.authentication.credentials_file")
         if parts.query or parts.fragment:
             raise ValueError("metrics.url must not carry query string or fragment")
+        if parts.port == 0:  # urlsplit rejects ports above 65535
+            raise ValueError("metrics.url port must be positive")
         if not parts.hostname:
             raise ValueError("metrics.url must include a host")
         return value
@@ -99,8 +103,8 @@ class MetricsEndpoint(Strict):
 
 
 class GpuBinding(Strict):
-    gpu_uuid: str
-    device_partition_id: str | None = None
+    gpu_uuid: str = Field(pattern=LABEL_VALUE_PATTERN)
+    device_partition_id: str | None = Field(default=None, pattern=LABEL_VALUE_PATTERN)
     relation: Literal["exclusive", "shared"]
 
 
@@ -136,6 +140,47 @@ class Target(Strict):
     alerting: Alerting = Field(default_factory=Alerting)
 
 
+class GpuAlerting(Strict):
+    missing_for: str = "2m"
+    temperature_celsius: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    memory_pressure_ratio: float | None = Field(default=None, gt=0, le=1)
+
+    @field_validator("missing_for")
+    @classmethod
+    def _duration(cls, value: str) -> str:
+        duration_seconds(value)
+        return value
+
+
+class GpuExporter(Strict):
+    id: str = Field(pattern=ID_PATTERN)
+    host_id: str = Field(pattern=ID_PATTERN)
+    provider: GpuProvider = "nvidia_dcgm"
+    exporter_revision: str
+    compatibility_profile: str = Field(pattern=ID_PATTERN)
+    validation_level: ValidationLevel
+    source_kind: Literal["native", "synthetic"]
+    metrics: MetricsEndpoint
+    expected_gpus: list[str] = Field(default_factory=list)
+    alerting: GpuAlerting = Field(default_factory=GpuAlerting)
+
+    @model_validator(mode="after")
+    def _exporter(self) -> GpuExporter:
+        if self.metrics.router_mode or self.metrics.autoload_allowed:
+            raise ValueError("GPU exporter does not accept router or autoload flags")
+        if any(not re.fullmatch(GPU_UUID_PATTERN, uuid) for uuid in self.expected_gpus):
+            raise ValueError("expected_gpus must contain canonical physical GPU UUIDs")
+        if len(self.expected_gpus) != len(set(self.expected_gpus)):
+            raise ValueError("duplicate GPU UUID in expected_gpus")
+        return self
+
+
+def metrics_address(url: str) -> tuple[str, int, str]:
+    parts = urlsplit(url)
+    return (parts.hostname or "", parts.port or (443 if parts.scheme == "https" else 80),
+            (parts.path or "/metrics").rstrip("/") or "/")
+
+
 class Toggle(Strict):
     enabled: Literal[False] = False  # P0: active load is not implemented
 
@@ -146,44 +191,76 @@ class Inventory(Strict):
     monitoring: Monitoring
     safety: Safety = Field(default_factory=Safety)
     targets: list[Target] = Field(min_length=1)
+    gpu_exporters: list[GpuExporter] = Field(default_factory=list)
     active_probes: Toggle = Field(default_factory=Toggle)
     benchmarks: Toggle = Field(default_factory=Toggle)
 
     @model_validator(mode="after")
     def _cross_checks(self) -> Inventory:
         errors: list[str] = []
-        seen: dict[str, set[str]] = {"id": set(), "engine_instance_id": set(), "url": set()}
-        exclusive_gpus: dict[str, str] = {}
-        shared_gpus: dict[str, str] = {}
+        ids, endpoints, engine_instances = set(), set(), set()
         allowed = set(self.monitoring.allowed_metric_hosts)
-        for t in self.targets:
-            for key, value in (("id", t.id), ("engine_instance_id", t.engine_instance_id),
-                               ("url", t.metrics.url.rstrip("/"))):
-                if value in seen[key]:
-                    errors.append(f"duplicate {key} {value!r}: one collection path per target")
-                seen[key].add(value)
-            host = urlsplit(t.metrics.url).hostname
-            if host not in allowed:
-                errors.append(f"target {t.id}: host {host!r} not in "
+        for target in [*self.targets, *self.gpu_exporters]:
+            if target.id in ids:
+                errors.append(f"duplicate id {target.id!r}: one collection path per target")
+            ids.add(target.id)
+            endpoint = metrics_address(target.metrics.url)
+            if endpoint in endpoints:
+                errors.append(f"duplicate url {target.metrics.url!r}: one collection path per "
+                              "target")
+            endpoints.add(endpoint)
+            if endpoint[0] not in allowed:
+                errors.append(f"target {target.id}: host {endpoint[0]!r} not in "
                               "monitoring.allowed_metric_hosts")
             if self.environment == "production" and (
-                t.source_kind == "synthetic" or t.validation_level in ("planned", "synthetic")
+                target.source_kind == "synthetic"
+                or target.validation_level in ("planned", "synthetic")
             ):
-                errors.append(f"target {t.id}: production cannot use synthetic source or profile")
-            if self.environment != "demo" and t.source_kind == "synthetic":
-                errors.append(f"target {t.id}: synthetic source_kind is only allowed in demo")
-            for b in t.gpu_bindings:
-                key = f"{b.gpu_uuid}/{b.device_partition_id or '-'}"
-                if b.relation == "exclusive":
-                    if key in exclusive_gpus or key in shared_gpus:
-                        other = exclusive_gpus.get(key) or shared_gpus.get(key)
-                        errors.append(f"gpu {key} exclusive to {t.id} but also bound to {other}")
-                    exclusive_gpus[key] = t.id
-                else:
-                    if key in exclusive_gpus:
-                        errors.append(f"gpu {key} shared by {t.id} but exclusive to "
-                                      f"{exclusive_gpus[key]}")
-                    shared_gpus.setdefault(key, t.id)
+                errors.append(f"target {target.id}: production cannot use synthetic source or "
+                              "profile")
+            if self.environment != "demo" and target.source_kind == "synthetic":
+                errors.append(f"target {target.id}: synthetic source_kind is only allowed in demo")
+
+        exporters = {}
+        for exporter in self.gpu_exporters:
+            key = (exporter.host_id, exporter.source_kind)
+            if key in exporters:
+                errors.append(f"duplicate GPU exporter for host and source {key}")
+            exporters[key] = exporter
+
+        bindings: dict[tuple[str, str, str | None], tuple[str, str]] = {}
+        uuid_hosts: dict[tuple[str, str], str] = {}
+        for exporter in self.gpu_exporters:
+            for uuid in exporter.expected_gpus:
+                key = (exporter.source_kind, uuid)
+                host = uuid_hosts.setdefault(key, exporter.host_id)
+                if host != exporter.host_id:
+                    errors.append(f"GPU {uuid} is declared on multiple hosts for {key[0]}")
+        for target in self.targets:
+            if target.engine_instance_id in engine_instances:
+                errors.append(f"duplicate engine_instance_id {target.engine_instance_id!r}")
+            engine_instances.add(target.engine_instance_id)
+            exporter = exporters.get((target.host_id, target.source_kind))
+            seen_bindings = set()
+            for binding in target.gpu_bindings:
+                device = (target.source_kind, binding.gpu_uuid, binding.device_partition_id)
+                if device in seen_bindings:
+                    errors.append(f"target {target.id}: duplicate GPU binding {binding.gpu_uuid}")
+                seen_bindings.add(device)
+                host_key = (target.source_kind, binding.gpu_uuid)
+                known_host = uuid_hosts.get(host_key)
+                if known_host and known_host != target.host_id:
+                    errors.append(f"target {target.id}: GPU {binding.gpu_uuid} belongs to "
+                                  "another host")
+                if (exporter and exporter.expected_gpus and binding.device_partition_id is None
+                        and binding.gpu_uuid not in exporter.expected_gpus):
+                    errors.append(f"target {target.id}: GPU {binding.gpu_uuid} not in "
+                                  "expected_gpus")
+                previous = bindings.get(device)
+                if previous and "exclusive" in (previous[1], binding.relation):
+                    errors.append(f"gpu {binding.gpu_uuid} exclusive to {previous[0]} "
+                                  f"but also bound to {target.id}")
+                bindings.setdefault(device, (target.id, binding.relation))
         if errors:
             raise ValueError("; ".join(errors))
         return self

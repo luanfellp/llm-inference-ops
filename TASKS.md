@@ -66,7 +66,32 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
 
 ## P1+
 
-LIVE-01, VLLM-01, GPU-01, PROBE-01, PILOT-01 — **não iniciadas**. LIVE-01 e GPU-01 bloqueadas por
-acesso/descoberta. VLLM-01 é o próximo passo recomendado (não depende do servidor).
+LIVE-01, PROBE-01 e PILOT-01 seguem pendentes.
+A coleta nativa é uma etapa separada da validação sintética.
 
 P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.
+
+### P1-CORE — Base compartilhada e Host Operations · **verificada em demo**
+- Inventário de exporters separado, associação física por UUID e fonte, tipos de alvos e regras
+  de scrape. Validação dos histogramas clássicos por conjunto de rótulos.
+- Host Operations reúne coleta, alertas, GPU e serving. CPU, RAM, filesystem e rede requerem
+  Node Exporter no mesmo Prometheus, com os rótulos do inventário.
+- Verificação da base: 61 pytest, promtool, render determinístico e 7 testes da demo P0.
+- A demo final inclui llama.cpp, vLLM V1 e os dois perfis DCGM.
+
+### GPU-01 — DCGM Exporter 4.8.4 e 4.9.0 · **verificada em demo**
+- Os dois perfis sintéticos usam o mesmo conjunto de séries normalizadas no Grafana. Cada versão
+  tem um endpoint sintético com rótulo de UUID compatível com seu formato.
+- Evidência da integração local: make test (109 pytest, promtool, render dos dashboards),
+  make render-check e 9 testes da demo. Verificada a VRAM em bytes dos dois perfis,
+  vínculo de GPU compartilhada e parada de scrape isolada.
+- Validação de GPU, driver, DCGM e datasource em ambiente real segue pendente.
+
+### VLLM-01 — vLLM V1 · **verificada em demo**
+- Perfil sintético derivado de v0.11.2, com histogramas TTFT, ITL e TPOT. A demo preserva o
+  índice do engine do vLLM e expõe taxas, fila e cache no Grafana.
+- Um histograma obrigatório incompleto suprime o quantil correspondente com scrape saudável.
+  A demo confirma alerta e recuperação sem interromper os demais histogramas.
+- Evidência final do P1: 122 testes pytest, promtool, render determinístico e 11 testes da demo
+  isolada. Host Operations conferido visualmente com métricas GPU e vLLM.
+- Homologação de coleta nativa e ativação em produção seguem pendentes.

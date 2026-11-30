@@ -1,0 +1,1442 @@
+{
+  "uid": "inferenceops-gpu-fleet",
+  "title": "InferenceOps · GPU Fleet",
+  "description": "Per-GPU health, utilization, memory, thermals and placement (DCGM).",
+  "tags": [
+    "inferenceops",
+    "gpu"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "timezone": "utc",
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:gpu_expected, environment)",
+          "refId": "var-environment"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "host_id",
+        "label": "host_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:gpu_expected, host_id)",
+          "refId": "var-host_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "gpu_uuid",
+        "label": "gpu_uuid",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:gpu_expected, gpu_uuid)",
+          "refId": "var-gpu_uuid"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source_kind",
+        "label": "source_kind",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:gpu_expected, source_kind)",
+          "refId": "var-source_kind"
+        },
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Read me",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Source kind: `$source_kind`.** One row per physical GPU (`gpu_uuid`). Values are normalized to SI units from dcgm-exporter 4.8.4 or 4.9.0. *No data* means the family is absent (exporter down, opt-in field disabled or GPU missing) — it is never shown as 0. Synthetic data proves the observability chain, not GPU performance."
+      }
+    },
+    {
+      "id": 2,
+      "type": "row",
+      "title": "Fleet now",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "GPUs reporting / expected",
+      "description": "Reporting = GPUs with a VRAM series now; expected = inventory (inferenceops:gpu_expected).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "reporting",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(inferenceops:gpu_expected{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "expected",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "VRAM used (selection)",
+      "description": "Sum of used framebuffer bytes across selected GPUs (bytes are additive).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "used",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "bytes",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Average GPU utilization",
+      "description": "Mean of per-GPU utilization ratios (coarse NVML metric).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "avg(inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "util",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Hottest GPU",
+      "description": "Max GPU temperature across the selection.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "max",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Board power (selection)",
+      "description": "Sum of instantaneous board power across selected GPUs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(inferenceops:gpu_power_watts{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
+          "legendFormat": "power",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "watt",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "GPUs with XID",
+      "description": "Count of GPUs whose last XID code is non-zero. No data = no GPU reports XID (or the family is absent); check GPUs reporting.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(inferenceops:gpu_xid_code{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"} > 0)",
+          "legendFormat": "xid",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Per GPU",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "VRAM used per GPU",
+      "description": "used / (used + free). High VRAM is normal for engines that pre-allocate memory (e.g. vLLM); use KV-cache usage for saturation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_memory_used_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Utilization per GPU",
+      "description": "Coarse GPU utilization (fraction of time a kernel ran).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.95
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Temperature per GPU",
+      "description": "GPU die temperature. Generic thresholds: 75 °C warn, 85 °C alert.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 20,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Compute & memory over time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "GPU utilization",
+      "description": "inferenceops:gpu_utilization_ratio per GPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "SM active vs tensor active (DCP profiling)",
+      "description": "SM active is opt-in upstream; both need DCP-capable datacenter GPUs. A better saturation signal than coarse utilization.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_sm_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "SM · {{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_tensor_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "tensor · {{host_id}} · GPU {{gpu}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "VRAM used",
+      "description": "Used framebuffer bytes per GPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Memory bandwidth activity (DRAM active)",
+      "description": "Fraction of cycles the device memory interface is busy. Decode-heavy LLM serving is usually memory-bandwidth bound.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_dram_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "Thermal, power & clocks",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "GPU and memory temperature",
+      "description": "Die and HBM temperature per GPU.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "die · {{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_memory_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "mem · {{host_id}} · GPU {{gpu}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Board power vs energy-derived power",
+      "description": "Instantaneous gauge vs rate() of the energy counter (5m). A gap between them is expected (sampling); the counter survives scrape gaps.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 37,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_power_watts{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "gauge · {{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_energy_watts:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "energy rate · {{host_id}} · GPU {{gpu}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "watt",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "SM clock",
+      "description": "Drops under thermal or power throttling.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 37,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_sm_clock_hertz{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "hertz",
+          "min": 0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Throttled time (fraction, 5m)",
+      "description": "rate() of throttle-time counters: 0.2 = clocks reduced 20% of the time. Opt-in upstream; absent when the exporter does not enable them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_thermal_throttle_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "thermal · {{host_id}} · GPU {{gpu}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_power_throttle_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "power · {{host_id}} · GPU {{gpu}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 23,
+      "type": "row",
+      "title": "Reliability & placement",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 24,
+      "type": "table",
+      "title": "Reliability per GPU",
+      "description": "Last XID code, row-remap failure and uncorrectable remaps in 1h. Absent fields are opt-in or not reported.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_xid_code{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "xid",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_row_remap_failed{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "remap_failed",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_row_remap_uncorrectable:increase1h{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "remap_uncorrectable_1h",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "no XID",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "gpu_uuid",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "table",
+      "title": "GPU ↔ engine placement",
+      "description": "From the inventory (inferenceops:gpu_binding): which engine instance uses which GPU, exclusive or shared.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 54,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:gpu_binding{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "table",
+      "title": "Firing GPU alerts",
+      "description": "Alerts from monitoring/alerts/dcgm.yml with runbook links.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "ALERTS{alertstate=\"firing\",alertname=~\"Gpu.*|ExpectedGpuMissing\",environment=~\"$environment\"}",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "InferenceOps",
+      "type": "dashboards",
+      "tags": [
+        "inferenceops"
+      ],
+      "asDropdown": true
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

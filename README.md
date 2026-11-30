@@ -87,6 +87,22 @@ Without make: `uv run inferenceops render --config config/demo.yaml --output bui
 
 Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 
+## Grafana Host Operations
+
+Open [Host Operations](http://127.0.0.1:13000/d/inferenceops-host-operations) in the local demo.
+Select an environment, one source, and a host. The overview shows scrape coverage, active alerts,
+GPU readings and serving metrics. A dash (—) means the panel has no data for this selection.
+The demo inventory (`config/demo-p1.yaml`) includes DCGM Exporter 4.8.4 and 4.9.0 on
+separate synthetic hosts. Use the host selector to compare them. It also collects two
+synthetic llama.cpp replicas and a synthetic vLLM V1 endpoint. Use **GPU Fleet** for device
+telemetry and bindings, and **Engine Detail (vLLM V1)** for token latency and cache behavior.
+The demo scenario command supports `INSTANCE=vllm/01` and `INSTANCE=dcgm/01`.
+
+The optional **Host resources** row reads CPU, RAM, filesystem and network from a Node Exporter
+already collected by the same Prometheus datasource (UID: `prometheus`). Its scrape needs the
+same `environment`, `source_kind` and `host_id` labels as the selected inventory host. Use one
+Node Exporter scrape per host and source. The CPU-only demo does not export OS metrics.
+
 ## Commands
 
 | Command | Does |

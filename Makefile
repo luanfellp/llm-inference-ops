@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-CONFIG ?= config/demo.yaml
+CONFIG ?= config/demo-p1.yaml
 ENV_NAME ?= demo
 BUILD := build/$(ENV_NAME)
 SCENARIO ?= healthy
@@ -48,6 +48,7 @@ test-py: ## pytest (offline)
 	uv run pytest -q
 
 test-rules: render ## promtool unit tests for rules and alerts
+	uv run inferenceops render --config config/demo.yaml --output build/p0
 	$(PROMTOOL) test rules tests/rules/*.test.yml
 
 test: lint test-py dashboards-check check-config test-rules ## all offline tests

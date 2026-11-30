@@ -1,0 +1,1205 @@
+{
+  "uid": "inferenceops-engine-detail-vllm",
+  "title": "InferenceOps · Engine Detail (vLLM V1)",
+  "description": "Per-instance vLLM V1 serving telemetry: TTFT, ITL, TPOT, KV cache, prefix caching, queue depth, preemptions and completions.",
+  "tags": [
+    "inferenceops",
+    "vllm"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, environment)",
+          "refId": "var-environment"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "host_id",
+        "label": "host_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, host_id)",
+          "refId": "var-host_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service_id",
+        "label": "service_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, service_id)",
+          "refId": "var-service_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "deployment_id",
+        "label": "deployment_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, deployment_id)",
+          "refId": "var-deployment_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "engine_instance_id",
+        "label": "engine_instance_id",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, engine_instance_id)",
+          "refId": "var-engine_instance_id"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "model_alias",
+        "label": "model_alias",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, model_alias)",
+          "refId": "var-model_alias"
+        },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "source_kind",
+        "label": "source_kind",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, source_kind)",
+          "refId": "var-source_kind"
+        },
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Read me",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Source kind: `$source_kind` · Engine: `vllm` (V1).** When `source_kind` is `synthetic`, all series come from the demo fixture server and validate the observability chain rather than real serving performance. TTFT, ITL and TPOT are separate histograms; idle windows and unqueried prefix caches remain absent (never zero-filled)."
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Collection state",
+      "description": "Prometheus up for vLLM targets. Telemetry state only; not serving availability.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=~\"inferenceops-.*\",environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{target_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "SCRAPE OK",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "SCRAPE FAILED",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "TTFT p95 (5m)",
+      "description": "Server-side Time to First Token p95. Absent when no requests completed in window.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_ttft_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1.0
+              },
+              {
+                "color": "red",
+                "value": 2.0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "ITL p95 (5m)",
+      "description": "Server-side Inter-Token Latency p95. Absent when no decode tokens occurred.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_itl_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.08
+              },
+              {
+                "color": "red",
+                "value": 0.15
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "TPOT p95 (5m)",
+      "description": "Per-request mean Time Per Output Token p95 (vLLM V1 histogram). Absent when idle.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_tpot_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.08
+              },
+              {
+                "color": "red",
+                "value": 0.15
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "KV cache usage",
+      "description": "Allocated KV cache block ratio (0-1). Primary LLM memory saturation signal.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_kv_cache_usage_ratio{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.75
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "min": 0.0,
+          "max": 1.0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Prefix cache hit rate (5m)",
+      "description": "rate(prefix_cache_hits_total) / rate(prefix_cache_queries_total). Absent when idle.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_prefix_cache_hit_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.3
+              },
+              {
+                "color": "green",
+                "value": 0.6
+              }
+            ]
+          },
+          "min": 0.0,
+          "max": 1.0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "TTFT — Time to First Token (p50 / p95 / p99)",
+      "description": "From vllm:time_to_first_token_seconds_bucket (rate before quantile, per instance).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_ttft_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p50",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_ttft_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p95",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_ttft_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p99",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "ITL — Inter-Token Latency (p50 / p95 / p99)",
+      "description": "From vllm:inter_token_latency_seconds_bucket (token-to-token decode spacing).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_itl_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p50",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_itl_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p95",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_itl_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p99",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "TPOT — Request Time Per Output Token (p50 / p95 / p99)",
+      "description": "From vllm:request_time_per_output_token_seconds_bucket (per-request mean decode).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_tpot_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p50",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_tpot_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p95",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_tpot_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} p99",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Token throughput (output vs prompt)",
+      "description": "rate(vllm:generation_tokens_total) [5m/1m] and rate(vllm:prompt_tokens_total) [5m].",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_output_tokens_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} output 5m",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_output_tokens_per_second:rate1m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} output 1m",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_prompt_tokens_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} prompt 5m",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "suffix: tok/s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "KV cache usage vs Prefix cache hit rate",
+      "description": "KV block utilization (0-1) alongside token-level prefix cache hit ratio (0-1).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_kv_cache_usage_ratio{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} KV cache",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_prefix_cache_hit_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} prefix hit rate",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "percentunit",
+          "min": 0.0,
+          "max": 1.0,
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Scheduler concurrency (running vs waiting)",
+      "description": "vllm:num_requests_running and vllm:num_requests_waiting per instance.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_requests_running{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} running",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_requests_waiting{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} waiting",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Preemptions (5m rate & 15m increase)",
+      "description": "KV-cache induced request preemptions from vllm:num_preemptions_total.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_preemptions_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} rate/s",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_preemptions:increase15m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} increase 15m",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Completed requests by finished_reason",
+      "description": "rate(vllm:request_success_total[5m]) split by stop / length / abort.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_request_success_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} · {{finished_reason}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "reqps",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "End-to-End request latency (p95, 5m)",
+      "description": "Optional diagnostic histogram vllm:e2e_request_latency_seconds.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:vllm_e2e_latency_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} e2e",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "s",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Requests running by EngineCore index (vllm_engine_index)",
+      "description": "Preserves upstream V1 engine index normalized from exported_engine.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vllm:num_requests_running{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
+          "legendFormat": "{{engine_instance_id}} core={{vllm_engine_index}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)",
+          "unit": "short",
+          "custom": {
+            "spanNulls": false,
+            "insertNulls": false,
+            "showPoints": "never",
+            "fillOpacity": 12,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "vLLM capability matrix",
+      "description": "Contract-declared capabilities for vLLM profiles (synthetic until live-validated).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "inferenceops:capability_status{engine=\"vllm\"}",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data (absent ≠ 0)"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "InferenceOps",
+      "type": "dashboards",
+      "tags": [
+        "inferenceops"
+      ],
+      "asDropdown": true
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

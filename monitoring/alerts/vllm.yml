@@ -1,0 +1,54 @@
+# Static alerts for vLLM V1 serving targets.
+# Per-target scrape/queue alerts (ExpectedTargetMissing, RequiredMetricMissing, PersistentQueue)
+# are rendered from the inventory by the base renderer.
+groups:
+  - name: inferenceops_vllm_alerts
+    rules:
+      - alert: VllmKvCacheSaturation
+        expr: inferenceops:vllm_kv_cache_usage_ratio > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target_id }}: KV cache usage above 90%"
+          description: >-
+            KV cache block allocation on {{ $labels.engine_instance_id }} ({{ $labels.source_kind }})
+            exceeded 90% for more than 5m. Expect request queuing or preemptions if load continues.
+          runbook_url: docs/runbooks/queue-latency.md
+
+      - alert: VllmPreemptionsActive
+        expr: inferenceops:vllm_preemptions_per_second:rate5m > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target_id }}: vLLM request preemptions active"
+          description: >-
+            {{ $labels.engine_instance_id }} ({{ $labels.source_kind }}) is preempting running
+            requests due to KV cache exhaustion. Check max-num-seqs, prompt length and KV cache usage.
+          runbook_url: docs/runbooks/queue-latency.md
+
+      - alert: VllmHighTtftLatency
+        expr: inferenceops:vllm_ttft_seconds:p95 > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target_id }}: TTFT p95 above 2s"
+          description: >-
+            Server-side Time to First Token p95 on {{ $labels.engine_instance_id }}
+            ({{ $labels.source_kind }}) exceeded 2.0s for 5m. Investigate queue wait and prefill load.
+          runbook_url: docs/runbooks/queue-latency.md
+
+      - alert: VllmHighItlLatency
+        expr: inferenceops:vllm_itl_seconds:p95 > 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target_id }}: ITL p95 above 150ms"
+          description: >-
+            Server-side Inter-Token Latency p95 on {{ $labels.engine_instance_id }}
+            ({{ $labels.source_kind }}) exceeded 150ms for 5m. Investigate decode batch size and GPU
+            memory bandwidth or thermal throttling.
+          runbook_url: docs/runbooks/queue-latency.md

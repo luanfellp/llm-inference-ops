@@ -1,8 +1,8 @@
-# promtool unit tests. Requires `make render` (reads build/demo/generated).
+# P0 regression alert tests. Run with make test-rules.
 rule_files:
 - ../../monitoring/rules/llama_cpp.yml
 - ../../monitoring/alerts/inferenceops.yml
-- ../../build/demo/generated/inventory.yml
+- ../../build/p0/generated/inventory.yml
 evaluation_interval: 15s
 tests:
 - name: scrape failure fires after 2m and resolves on recovery

@@ -1,0 +1,536 @@
+# promtool unit tests for GPU-01 (DCGM). GENERATED; self-contained (no `make render`).
+# Input labels mimic the scrape contract (target_kind=gpu_exporter, gpu_uuid normalized).
+rule_files:
+- ../../monitoring/rules/dcgm.yml
+- ../../monitoring/alerts/dcgm.yml
+evaluation_interval: 15s
+tests:
+- name: 4.8.4 (MiB, %, mJ, MHz, ns) and 4.9.0 (SI) normalize to identical SI values
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_FB_USED{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 32768x40
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 34359738368x40
+  - series: DCGM_FI_DEV_FB_FREE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 16384x40
+  - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 17179869184x40
+  - series: DCGM_FI_DEV_FB_RESERVED{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 512x40
+  - series: DCGM_FI_DEV_FB_RESERVED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 536870912x40
+  - series: DCGM_FI_DEV_GPU_UTIL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 75x40
+  - series: DCGM_FI_DEV_GPU_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.75x40
+  - series: DCGM_FI_DEV_MEM_COPY_UTIL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 40x40
+  - series: DCGM_FI_DEV_MEMORY_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.4x40
+  - series: DCGM_FI_DEV_GPU_TEMP{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 70x40
+  - series: DCGM_FI_DEV_GPU_TEMP_CELSIUS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 70x40
+  - series: DCGM_FI_DEV_MEMORY_TEMP{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 78x40
+  - series: DCGM_FI_DEV_MEMORY_TEMP_CELSIUS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 78x40
+  - series: DCGM_FI_DEV_POWER_USAGE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 250x40
+  - series: DCGM_FI_DEV_BOARD_POWER_WATTS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 250x40
+  - series: DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0+3750000x40
+  - series: DCGM_FI_DEV_GPU_ENERGY_JOULES_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0+3750x40
+  - series: DCGM_FI_DEV_SM_CLOCK{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 1755x40
+  - series: DCGM_FI_DEV_SM_CLOCK_HERTZ{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 1755000000x40
+  - series: DCGM_FI_DEV_MEM_CLOCK{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 2619x40
+  - series: DCGM_FI_DEV_MEMORY_CLOCK_HERTZ{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 2619000000x40
+  - series: DCGM_FI_PROF_SM_ACTIVE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0.8x40
+  - series: DCGM_FI_PROF_SM_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.8x40
+  - series: DCGM_FI_PROF_DRAM_ACTIVE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0.5x40
+  - series: DCGM_FI_PROF_DRAM_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.5x40
+  - series: DCGM_FI_PROF_PIPE_TENSOR_ACTIVE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0.3x40
+  - series: DCGM_FI_PROF_TENSOR_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.3x40
+  - series: DCGM_FI_PROF_GR_ENGINE_ACTIVE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0.75x40
+  - series: DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0.75x40
+  - series: DCGM_FI_DEV_POWER_VIOLATION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0+7500000000x40
+  - series: DCGM_FI_DEV_GPU_POWER_THROTTLE_SECONDS_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0+7.5x40
+  - series: DCGM_FI_DEV_THERMAL_VIOLATION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0+3000000000x40
+  - series: DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0+3x40
+  - series: DCGM_FI_DEV_PCIE_REPLAY_COUNTER{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0+15x40
+  - series: DCGM_FI_DEV_PCIE_REPLAY_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0+15x40
+  - series: DCGM_FI_DEV_XID_ERRORS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: '0x40'
+  - series: DCGM_FI_DEV_XID_ERROR{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: '0x40'
+  - series: DCGM_FI_DEV_ROW_REMAP_FAILURE{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: '0x40'
+  - series: DCGM_FI_DEV_ROW_REMAP_FAILED{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: '0x40'
+  - series: DCGM_FI_DEV_UNCORRECTABLE_REMAPPED_ROWS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: '0x40'
+  - series: DCGM_FI_DEV_ROW_REMAP_UNCORRECTABLE_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: '0x40'
+  promql_expr_test:
+  - expr: round(inferenceops:gpu_memory_used_bytes, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 34359738368
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 34359738368
+  - expr: round(inferenceops:gpu_memory_free_bytes, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 17179869184
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 17179869184
+  - expr: round(inferenceops:gpu_memory_reserved_bytes, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 536870912
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 536870912
+  - expr: round(inferenceops:gpu_memory_used_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.667
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.667
+  - expr: round(inferenceops:gpu_utilization_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.75
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.75
+  - expr: round(inferenceops:gpu_memory_copy_utilization_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.4
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.4
+  - expr: round(inferenceops:gpu_temperature_celsius, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 70
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 70
+  - expr: round(inferenceops:gpu_memory_temperature_celsius, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 78
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 78
+  - expr: round(inferenceops:gpu_power_watts, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 250
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 250
+  - expr: round(inferenceops:gpu_energy_watts:rate5m, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 250
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 250
+  - expr: round(inferenceops:gpu_sm_clock_hertz, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 1755000000
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 1755000000
+  - expr: round(inferenceops:gpu_memory_clock_hertz, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 2619000000
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 2619000000
+  - expr: round(inferenceops:gpu_sm_active_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.8
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.8
+  - expr: round(inferenceops:gpu_dram_active_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.5
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.5
+  - expr: round(inferenceops:gpu_tensor_active_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.3
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.3
+  - expr: round(inferenceops:gpu_graphics_engine_active_ratio, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.75
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.75
+  - expr: round(inferenceops:gpu_power_throttle_ratio:rate5m, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.5
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.5
+  - expr: round(inferenceops:gpu_thermal_throttle_ratio:rate5m, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0.2
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0.2
+  - expr: round(inferenceops:gpu_pcie_replay:rate5m, 0.001)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 1
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 1
+  - expr: round(inferenceops:gpu_xid_code, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0
+  - expr: round(inferenceops:gpu_row_remap_failed, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0
+  - expr: round(inferenceops:gpu_row_remap_uncorrectable:increase1h, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0"}'
+      value: 0
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1"}'
+      value: 0
+- name: exporter upgrade 4.8.4 -> 4.9.0 keeps one continuous SI series, 4.9.0 wins on overlap
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_FB_USED{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 32000x24 stale
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: _x19 34359738368x40
+  - series: DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 0+3750000x24 stale
+  - series: DCGM_FI_DEV_GPU_ENERGY_JOULES_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: _x19 0+3750x40
+  promql_expr_test:
+  - expr: inferenceops:gpu_memory_used_bytes
+    eval_time: 4m
+    exp_samples:
+    - labels: '{__name__="inferenceops:gpu_memory_used_bytes",environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0"}'
+      value: 33554432000
+  - expr: inferenceops:gpu_memory_used_bytes
+    eval_time: 5m45s
+    exp_samples:
+    - labels: '{__name__="inferenceops:gpu_memory_used_bytes",environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0"}'
+      value: 34359738368
+  - expr: inferenceops:gpu_memory_used_bytes
+    eval_time: 9m
+    exp_samples:
+    - labels: '{__name__="inferenceops:gpu_memory_used_bytes",environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0"}'
+      value: 34359738368
+  - expr: round(inferenceops:gpu_energy_watts:rate5m, 0.001)
+    eval_time: 11m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000003",gpu="0"}'
+      value: 250
+  - expr: count(inferenceops:gpu_memory_used_bytes)
+    eval_time: 5m45s
+    exp_samples:
+    - labels: '{}'
+      value: 1
+- name: absent families stay absent (no zero-fill) and no alert fires on missing data
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000004",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 1073741824x40
+  promql_expr_test:
+  - expr: inferenceops:gpu_utilization_ratio
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_temperature_celsius
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_power_watts
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_energy_watts:rate5m
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_xid_code
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_memory_used_ratio
+    eval_time: 8m
+    exp_samples: []
+  - expr: inferenceops:gpu_thermal_throttle_ratio:rate5m
+    eval_time: 8m
+    exp_samples: []
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: GpuXidErrorReported
+    exp_alerts: []
+  - eval_time: 8m
+    alertname: GpuTemperatureHigh
+    exp_alerts: []
+  - eval_time: 8m
+    alertname: GpuThermalThrottling
+    exp_alerts: []
+  - eval_time: 8m
+    alertname: GpuMemoryPressure
+    exp_alerts: []
+  - eval_time: 8m
+    alertname: GpuRowRemapFailed
+    exp_alerts: []
+- name: driver reload resets DCGM counters without negative rates (both versions)
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_GPU_ENERGY_JOULES_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000005",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 100000+3750x20 3750+3750x20
+  - series: DCGM_FI_DEV_TOTAL_ENERGY_CONSUMPTION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000006",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-02",pci_bus_id="00000000:01:00.0"}
+    values: 100000000+3750000x20 3750000+3750000x20
+  - series: DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000005",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 500+3x20 3+3x20
+  promql_expr_test:
+  - expr: round(inferenceops:gpu_energy_watts:rate5m, 1)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000005",gpu="0"}'
+      value: 250
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000006",gpu="1"}'
+      value: 250
+  - expr: round(inferenceops:gpu_thermal_throttle_ratio:rate5m, 0.01)
+    eval_time: 8m
+    exp_samples:
+    - labels: '{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000005",gpu="0"}'
+      value: 0.2
+  - expr: inferenceops:gpu_energy_watts:rate5m < 0
+    eval_time: 5m30s
+    exp_samples: []
+- name: XID, XID counter and row-remap failure fire for both versions
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_XID_ERRORS{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0x8 79x40
+  - series: DCGM_FI_DEV_XID_ERROR{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: '0x40'
+  - series: DCGM_EXP_XID_ERRORS_TOTAL{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0",xid="48"}
+    values: 0x8 1x40
+  - series: DCGM_FI_DEV_ROW_REMAP_FAILED{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-490",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-490",pci_bus_id="00000000:01:00.0"}
+    values: 0x8 1x40
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: GpuXidErrorReported
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: GpuXidErrorReported
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-484
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        gpu: '0'
+        severity: critical
+      exp_annotations:
+        summary: GPU GPU-00000000-0000-4000-8000-000000000001 (demo-gpu-host) reported XID 79
+        description: 'dcgm-exporter reports a non-zero last XID code. XIDs are driver-reported GPU errors; some (e.g. 48, 63, 64, 79, 94, 95) usually need draining the GPU and a reset. The gauge holds the
+          LAST code: whether it returns to 0 is not validated on real hardware, so this alert may stay firing until the driver is reloaded.'
+        runbook_url: docs/runbooks/gpu-health.md
+  - eval_time: 3m
+    alertname: GpuXidErrorsIncreasing
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-490
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000002
+        gpu: '1'
+        xid: '48'
+        severity: critical
+      exp_annotations:
+        summary: 'GPU GPU-00000000-0000-4000-8000-000000000002 (demo-gpu-host): XID 48 occurred in the last 10m'
+        description: From the opt-in DCGM_EXP_XID_ERRORS_TOTAL counter (label xid = code). Preferred over GpuXidErrorReported when the exporter enables it, because it counts events.
+        runbook_url: docs/runbooks/gpu-health.md
+  - eval_time: 2m15s
+    alertname: GpuRowRemapFailed
+    exp_alerts: []
+  - eval_time: 4m
+    alertname: GpuRowRemapFailed
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-490
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000002
+        gpu: '1'
+        severity: critical
+      exp_annotations:
+        summary: 'GPU GPU-00000000-0000-4000-8000-000000000002 (demo-gpu-host): HBM row remapping failed'
+        description: The GPU could not remap a faulty memory row. Drain workloads from this GPU and schedule hardware service.
+        runbook_url: docs/runbooks/gpu-health.md
+- name: 'temperature and thermal throttling (4.8.4 ns counter) respect their for: durations'
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_GPU_TEMP{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 60x8 90x60
+  - series: DCGM_FI_DEV_THERMAL_VIOLATION{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-484",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-8-4-demo-v1",job="inferenceops-demo-dcgm-484",pci_bus_id="00000000:00:00.0"}
+    values: 0+3000000000x70
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: GpuTemperatureHigh
+    exp_alerts: []
+  - eval_time: 8m
+    alertname: GpuTemperatureHigh
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-484
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        gpu: '0'
+        severity: warning
+      exp_annotations:
+        summary: GPU GPU-00000000-0000-4000-8000-000000000001 (demo-gpu-host) at 90 °C for 5m
+        description: Generic default threshold (85 °C). Check airflow and fans before clocks drop; correlate with GpuThermalThrottling and engine latency.
+        runbook_url: docs/runbooks/gpu-health.md
+  - eval_time: 3m
+    alertname: GpuThermalThrottling
+    exp_alerts: []
+  - eval_time: 12m
+    alertname: GpuThermalThrottling
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-484
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        gpu: '0'
+        severity: warning
+      exp_annotations:
+        summary: GPU GPU-00000000-0000-4000-8000-000000000001 (demo-gpu-host) thermally throttled 20% of the time
+        description: Clocks are reduced by thermal policy (opt-in throttle counters). Expect higher TPOT/ITL on engines bound to this GPU.
+        runbook_url: docs/runbooks/gpu-health.md
+- name: GpuMemoryPressure fires only for exporters with a configured threshold
+  interval: 15s
+  input_series:
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 101711872x60
+  - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 3145728x60
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
+    values: 101711872x60
+  - series: DCGM_FI_DEV_FB_FREE_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-02",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002",gpu="1",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:01:00.0"}
+    values: 3145728x60
+  - series: inferenceops:gpu_limit_memory_pressure_ratio{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic"}
+    values: 0.95x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: GpuMemoryPressure
+    exp_alerts: []
+  - eval_time: 12m
+    alertname: GpuMemoryPressure
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-01
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        gpu: '0'
+        severity: warning
+      exp_annotations:
+        summary: GPU GPU-00000000-0000-4000-8000-000000000001 (demo-gpu-host) VRAM 97% used for 10m
+        description: Opt-in VRAM pressure alert. Risk of OOM on model load or batch growth.
+        runbook_url: docs/runbooks/gpu-health.md
+- name: ExpectedGpuMissing fires for an inventory GPU absent from a healthy exporter only
+  interval: 15s
+  input_series:
+  - series: inferenceops:gpu_expected{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",compatibility_profile="dcgm-4-9-0-demo-v1",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001"}
+    values: 1x60
+  - series: inferenceops:gpu_expected{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",compatibility_profile="dcgm-4-9-0-demo-v1",gpu_uuid="GPU-00000000-0000-4000-8000-000000000002"}
+    values: 1x60
+  - series: DCGM_FI_DEV_FB_USED_BYTES{environment="demo",host_id="demo-gpu-host",target_id="demo-dcgm-01",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-00000000-0000-4000-8000-000000000001",gpu="0",target_kind="gpu_exporter",compatibility_profile="dcgm-4-9-0-demo-v1",job="inferenceops-demo-dcgm-01",pci_bus_id="00000000:00:00.0"}
+    values: 1048576x60
+  - series: up{job="inferenceops-demo-dcgm-01",target_id="demo-dcgm-01",target_kind="gpu_exporter",environment="demo",host_id="demo-gpu-host",source_kind="synthetic"}
+    values: 1x20 0x40
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ExpectedGpuMissing
+    exp_alerts: []
+  - eval_time: 4m
+    alertname: ExpectedGpuMissing
+    exp_alerts:
+    - exp_labels:
+        environment: demo
+        host_id: demo-gpu-host
+        target_id: demo-dcgm-01
+        source_kind: synthetic
+        exporter: nvidia_dcgm
+        compatibility_profile: dcgm-4-9-0-demo-v1
+        gpu_uuid: GPU-00000000-0000-4000-8000-000000000002
+        severity: warning
+      exp_annotations:
+        summary: GPU GPU-00000000-0000-4000-8000-000000000002 expected on demo-gpu-host is not reported by its exporter
+        description: The exporter is scraped successfully but this inventory GPU has no series. The GPU may have fallen off the bus, been hidden from the exporter, or the inventory is stale. This is NOT
+          a zero reading.
+        runbook_url: docs/runbooks/no-data.md
+  - eval_time: 10m
+    alertname: ExpectedGpuMissing
+    exp_alerts: []

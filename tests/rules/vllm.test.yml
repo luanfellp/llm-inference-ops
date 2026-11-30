@@ -1,0 +1,287 @@
+# promtool unit tests for vLLM V1 recording rules and alerts.
+rule_files:
+  - ../../monitoring/rules/vllm.yml
+  - ../../monitoring/alerts/vllm.yml
+evaluation_interval: 15s
+
+tests:
+  - name: vllm throughput, kv cache, prefix cache (hit, zero hit, absence), restart and identity labels
+    interval: 15s
+    input_series:
+      - series: 'vllm:generation_tokens_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+900x20 900+900x40'
+      - series: 'vllm:prompt_tokens_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+3000x60'
+      - series: 'vllm:kv_cache_usage_perc{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0.45x60'
+      - series: 'vllm:num_requests_running{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '3x60'
+      - series: 'vllm:num_requests_waiting{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '2x60'
+      # Prefix cache: instance 01 has 60% hits; instance 02 has queries > 0 with 0 hits (valid 0);
+      # instance 03 has 0 queries (must return absence).
+      - series: 'vllm:prefix_cache_queries_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+1000x60'
+      - series: 'vllm:prefix_cache_hits_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+600x60'
+      - series: 'vllm:prefix_cache_queries_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+1000x60'
+      - series: 'vllm:prefix_cache_hits_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0x60'
+      - series: 'vllm:prefix_cache_queries_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-03",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-03",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0x60'
+      - series: 'vllm:prefix_cache_hits_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-03",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-03",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0x60'
+      - series: 'vllm:request_success_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",finished_reason="stop"}'
+        values: '0+15x60'
+      - series: 'vllm:request_success_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",finished_reason="length"}'
+        values: '0+3x60'
+    promql_expr_test:
+      # Output throughput before and after counter reset at t=5m (60 tok/s, no negative rate).
+      - expr: round(inferenceops:vllm_output_tokens_per_second:rate5m, 0.001)
+        eval_time: 5m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 60
+      - expr: round(inferenceops:vllm_output_tokens_per_second:rate5m, 0.001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 60
+      - expr: inferenceops:vllm_kv_cache_usage_ratio
+        eval_time: 5m
+        exp_samples:
+          - labels: 'inferenceops:vllm_kv_cache_usage_ratio{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0.45
+      - expr: inferenceops:vllm_requests_waiting
+        eval_time: 5m
+        exp_samples:
+          - labels: 'inferenceops:vllm_requests_waiting{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 2
+      # Prefix cache: 0.6 on 01, valid 0 on 02, ABSENT on 03 (zero denominator).
+      - expr: round(inferenceops:vllm_prefix_cache_hit_ratio:rate5m, 0.001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0.6
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0
+      - expr: inferenceops:vllm_prefix_cache_hit_ratio:rate5m{target_id="demo-vllm-03"}
+        eval_time: 6m
+        exp_samples: []
+      - expr: round(inferenceops:vllm_request_success_per_second:rate5m, 0.001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",finished_reason="stop"}'
+            value: 1
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",finished_reason="length"}'
+            value: 0.2
+
+  - name: histograms separate TTFT, ITL, TPOT and return absence when idle (zero observations)
+    interval: 15s
+    input_series:
+      # Active instance 01: TTFT observations fall in (0.1, 0.25] => p95 ~ 0.2425
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.1"}'
+        values: '0+0x40'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.25"}'
+        values: '0+10x40'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="+Inf"}'
+        values: '0+10x40'
+      - series: 'vllm:time_to_first_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+10x40'
+      # ITL observations in (0.025, 0.05]
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.025"}'
+        values: '0+0x40'
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.05"}'
+        values: '0+20x40'
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="+Inf"}'
+        values: '0+20x40'
+      - series: 'vllm:inter_token_latency_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+20x40'
+      # TPOT observations in (0.05, 0.075] (distinct from ITL)
+      - series: 'vllm:request_time_per_output_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.05"}'
+        values: '0+0x40'
+      - series: 'vllm:request_time_per_output_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.075"}'
+        values: '0+10x40'
+      - series: 'vllm:request_time_per_output_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="+Inf"}'
+        values: '0+10x40'
+      - series: 'vllm:request_time_per_output_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '0+10x40'
+      # Idle instance 02: flat cumulative buckets (zero new observations in window -> MUST be absent)
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="0.25"}'
+        values: '5x40'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0",le="+Inf"}'
+        values: '5x40'
+      - series: 'vllm:time_to_first_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",vllm_engine_index="0"}'
+        values: '5x40'
+    promql_expr_test:
+      - expr: round(inferenceops:vllm_ttft_seconds:p95, 0.0001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0.2425
+      - expr: round(inferenceops:vllm_itl_seconds:p95, 0.0001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0.0488
+      - expr: round(inferenceops:vllm_tpot_seconds:p95, 0.0001)
+        eval_time: 6m
+        exp_samples:
+          - labels: '{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+            value: 0.0738
+      - expr: inferenceops:vllm_ttft_seconds:p95{target_id="demo-vllm-02"}
+        eval_time: 6m
+        exp_samples: []
+
+  - name: stopped series disappear instead of zero-filling
+    interval: 15s
+    input_series:
+      - series: 'vllm:generation_tokens_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+600x20 _x40'
+    promql_expr_test:
+      - expr: inferenceops:vllm_output_tokens_per_second:rate5m
+        eval_time: 11m
+        exp_samples: []
+
+  - name: alerts for KV saturation, preemptions and high TTFT
+    interval: 15s
+    input_series:
+      - series: 'up{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",job="inferenceops-demo-vllm-01"}'
+        values: '1x60'
+      - series: 'up{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-02",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-02",model_alias="demo-vllm-model",source_kind="synthetic",job="inferenceops-demo-vllm-02"}'
+        values: '0x60'
+      # High KV cache (> 0.90) and preemptions on target 01
+      - series: 'vllm:kv_cache_usage_perc{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0.95x60'
+      - series: 'vllm:num_preemptions_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+2x60'
+      # Target 01 has complete TTFT (> 2.0s) and ITL (healthy), but INCOMPLETE TPOT (missing _count)
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="2.5"}'
+        values: '0+0x60'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="5.0"}'
+        values: '0+10x60'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0+10x60'
+      - series: 'vllm:time_to_first_token_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+35x60'
+      - series: 'vllm:time_to_first_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+10x60'
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="0.05"}'
+        values: '0+10x60'
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0+10x60'
+      - series: 'vllm:inter_token_latency_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+0.3x60'
+      - series: 'vllm:inter_token_latency_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+10x60'
+      # TPOT missing _count on target 01
+      - series: 'vllm:request_time_per_output_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0+10x60'
+      - series: 'vllm:request_time_per_output_token_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0+0.4x60'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: VllmKvCacheSaturation
+        exp_alerts:
+          - exp_labels:
+              environment: demo
+              service_id: llm-api
+              deployment_id: vllm-dep-01
+              target_id: demo-vllm-01
+              target_kind: serving
+              compatibility_profile: vllm-v1-0-11-2-demo-v1
+              host_id: demo-host
+              engine: vllm
+              engine_instance_id: demo-vllm-process-01
+              model_alias: demo-vllm-model
+              source_kind: synthetic
+              severity: warning
+            exp_annotations:
+              summary: 'demo-vllm-01: KV cache usage above 90%'
+              description: 'KV cache block allocation on demo-vllm-process-01 (synthetic) exceeded 90% for more than 5m. Expect request queuing or preemptions if load continues.'
+              runbook_url: docs/runbooks/queue-latency.md
+      - eval_time: 4m
+        alertname: VllmPreemptionsActive
+        exp_alerts:
+          - exp_labels:
+              environment: demo
+              service_id: llm-api
+              deployment_id: vllm-dep-01
+              target_id: demo-vllm-01
+              target_kind: serving
+              compatibility_profile: vllm-v1-0-11-2-demo-v1
+              host_id: demo-host
+              engine: vllm
+              engine_instance_id: demo-vllm-process-01
+              model_alias: demo-vllm-model
+              source_kind: synthetic
+              severity: warning
+            exp_annotations:
+              summary: 'demo-vllm-01: vLLM request preemptions active'
+              description: 'demo-vllm-process-01 (synthetic) is preempting running requests due to KV cache exhaustion. Check max-num-seqs, prompt length and KV cache usage.'
+              runbook_url: docs/runbooks/queue-latency.md
+      - eval_time: 6m
+        alertname: VllmHighTtftLatency
+        exp_alerts:
+          - exp_labels:
+              environment: demo
+              service_id: llm-api
+              deployment_id: vllm-dep-01
+              target_id: demo-vllm-01
+              target_kind: serving
+              compatibility_profile: vllm-v1-0-11-2-demo-v1
+              host_id: demo-host
+              engine: vllm
+              engine_instance_id: demo-vllm-process-01
+              model_alias: demo-vllm-model
+              source_kind: synthetic
+              severity: warning
+            exp_annotations:
+              summary: 'demo-vllm-01: TTFT p95 above 2s'
+              description: 'Server-side Time to First Token p95 on demo-vllm-process-01 (synthetic) exceeded 2.0s for 5m. Investigate queue wait and prefill load.'
+              runbook_url: docs/runbooks/queue-latency.md
+      - eval_time: 6m
+        alertname: VllmHighItlLatency
+        exp_alerts: []
+
+  - name: idle vLLM target with complete histograms raises zero alerts
+    interval: 15s
+    input_series:
+      - series: 'up{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",job="inferenceops-demo-vllm-01"}'
+        values: '1x60'
+      - series: 'vllm:kv_cache_usage_perc{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0.04x60'
+      - series: 'vllm:num_preemptions_total{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:time_to_first_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0x60'
+      - series: 'vllm:time_to_first_token_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:time_to_first_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:inter_token_latency_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0x60'
+      - series: 'vllm:inter_token_latency_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:inter_token_latency_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:request_time_per_output_token_seconds_bucket{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic",le="+Inf"}'
+        values: '0x60'
+      - series: 'vllm:request_time_per_output_token_seconds_sum{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+      - series: 'vllm:request_time_per_output_token_seconds_count{environment="demo",service_id="llm-api",deployment_id="vllm-dep-01",target_id="demo-vllm-01",target_kind="serving",compatibility_profile="vllm-v1-0-11-2-demo-v1",host_id="demo-host",engine="vllm",engine_instance_id="demo-vllm-process-01",model_alias="demo-vllm-model",source_kind="synthetic"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: VllmKvCacheSaturation
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: VllmPreemptionsActive
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: VllmHighTtftLatency
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: VllmHighItlLatency
+        exp_alerts: []

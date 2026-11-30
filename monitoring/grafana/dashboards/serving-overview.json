@@ -596,7 +596,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "inferenceops:capability_status{engine=~\"$engine\",capability=~\"server_ttft|server_tpot|kv_cache_usage|client_first_content\"}",
+          "expr": "inferenceops:capability_status{engine=~\"$engine\",source_kind=\"$source_kind\",capability=~\"server_ttft|server_tpot|kv_cache_usage|client_first_content\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -646,7 +646,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "ALERTS{alertstate=\"firing\",environment=~\"$environment\"}",
+          "expr": "ALERTS{alertstate=\"firing\",environment=~\"$environment\",source_kind=\"$source_kind\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

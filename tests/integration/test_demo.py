@@ -39,34 +39,41 @@ def wait_for(expr: str, predicate, timeout: float = 90) -> list:
         time.sleep(3)
 
 
-def scenario(name: str) -> None:
-    req = urllib.request.Request(f"{FIXTURES}/control/scenario?name={name}", method="POST")
+def scenario(name: str, instance: str = "all") -> None:
+    query = urllib.parse.urlencode({"name": name, "instance": instance})
+    req = urllib.request.Request(f"{FIXTURES}/control/scenario?{query}", method="POST")
     urllib.request.urlopen(req, timeout=5).read()
 
 
 @pytest.fixture(autouse=True, scope="module")
 def healthy_after():
-    scenario("healthy")
+    for instance in ("all", "dcgm/all", "vllm/all"):
+        scenario("healthy", instance)
     yield
-    scenario("healthy")
+    for instance in ("all", "dcgm/all", "vllm/all"):
+        scenario("healthy", instance)
 
 
 def test_all_targets_scraped():
-    result = wait_for('up{job=~"inferenceops-.*"} == 1', lambda r: len(r) == 2)
+    expected = {"demo-llama-01", "demo-llama-02",
+                "demo-dcgm-current", "demo-dcgm-compat", "demo-vllm-01"}
+    result = wait_for('up{job=~"inferenceops-.*"} == 1',
+                      lambda r: expected <= {x["metric"]["target_id"] for x in r})
     assert {r["metric"]["source_kind"] for r in result} == {"synthetic"}
 
 
 def test_inventory_and_capability_series_present():
-    assert len(query("inferenceops:target_expected")) == 2
+    assert len(query('inferenceops:target_expected{engine="llama_cpp"}')) == 2
     caps = query('inferenceops:capability_status{capability="server_ttft"}')
-    assert caps and caps[0]["metric"]["status"] == "unsupported"
+    assert any(x["metric"]["status"] == "unsupported" for x in caps)
 
 
 def test_rules_loaded_and_healthy():
     groups = get(f"{PROM}/api/v1/rules")["data"]["groups"]
     names = {g["name"] for g in groups}
-    assert {"inferenceops_llama_cpp", "inferenceops_telemetry", "inferenceops_inventory",
-            "inferenceops_inventory_alerts"} <= names
+    assert {"inferenceops_llama_cpp", "inferenceops_dcgm", "inferenceops_telemetry",
+            "inferenceops_inventory", "inferenceops_inventory_alerts",
+            "inferenceops_vllm_latency"} <= names
     bad = [r["name"] for g in groups for r in g["rules"] if r.get("health") == "err"]
     assert not bad
 
@@ -79,10 +86,10 @@ def test_throughput_recording_rule_produces_data():
 def test_scrape_failure_shows_up_zero_not_missing():
     scenario("scrape_failure")
     try:
-        wait_for('up{job=~"inferenceops-.*"} == 0', lambda r: len(r) == 2, timeout=60)
+        wait_for('up{engine="llama_cpp"} == 0', lambda r: len(r) == 2, timeout=60)
     finally:
         scenario("healthy")
-    wait_for('up{job=~"inferenceops-.*"} == 1', lambda r: len(r) == 2, timeout=60)
+    wait_for('up{engine="llama_cpp"} == 1', lambda r: len(r) == 2, timeout=60)
 
 
 def test_grafana_provisioned_dashboards():
@@ -91,7 +98,8 @@ def test_grafana_provisioned_dashboards():
     found = get(f"{GRAFANA}/api/search?tag=inferenceops")
     uids = {d["uid"] for d in found}
     assert {"inferenceops-serving-overview", "inferenceops-telemetry-compat",
-            "inferenceops-engine-detail"} <= uids
+            "inferenceops-engine-detail", "inferenceops-host-operations",
+            "inferenceops-gpu-fleet", "inferenceops-engine-detail-vllm"} <= uids
     ds = get(f"{GRAFANA}/api/datasources/uid/prometheus/health")
     assert ds["status"] == "OK"
 
@@ -100,13 +108,87 @@ def test_every_dashboard_query_is_valid_promql():
     """Smoke: each panel expression (variables substituted) is accepted by Prometheus."""
     from inferenceops.render.dashboards import render_dashboards
 
+    def panels(nodes):
+        for panel in nodes:
+            yield panel
+            yield from panels(panel.get("panels", []))
+
     for name, content in render_dashboards().items():
-        for p in json.loads(content)["panels"]:
+        for p in panels(json.loads(content)["panels"]):
             for t in p.get("targets", []):
                 expr = t["expr"].replace('"$source_kind"', '"synthetic"')
-                expr = expr.replace('"$environment"', '".*"')
+                expr = expr.replace('"$environment"', '"demo"')
+                expr = expr.replace('"$host_id"', '"demo-host"')
+                expr = expr.replace('"$gpu_uuid"', '".*"')
                 for var in ("service_id", "deployment_id", "engine_instance_id", "engine",
                             "model_alias"):
                     expr = expr.replace(f'"${var}"', '".*"')
                 assert "$" not in expr.replace("$value", ""), (name, expr)
                 query(expr)  # asserts status == success
+
+
+def test_both_dcgm_versions_publish_normalized_gpu_values():
+    for target, raw, multiplier in (
+        ("demo-dcgm-compat", "DCGM_FI_DEV_FB_USED", 1048576),
+        ("demo-dcgm-current", "DCGM_FI_DEV_FB_USED_BYTES", 1),
+    ):
+        match = f'target_id="{target}",source_kind="synthetic"'
+        normalized = f'inferenceops:gpu_memory_used_bytes{{{match}}}'
+        upstream = f'{raw}{{{match}}}'
+        result = wait_for(normalized, lambda r: len(r) == 2)
+        assert all(x["metric"]["gpu_uuid"].startswith("GPU-") for x in result)
+        by_device = "on(target_id,gpu_uuid,source_kind)"
+        check = f'{normalized} == {by_device} ({upstream} * {multiplier})'
+        wait_for(check, lambda r: len(r) == 2)
+
+    bindings = query('inferenceops:gpu_binding{host_id="demo-host",source_kind="synthetic"}')
+    assert len(bindings) == 3
+    shared = [binding for binding in bindings if binding["metric"]["relation"] == "shared"]
+    assert len(shared) == 2
+    assert len({binding["metric"]["gpu_uuid"] for binding in shared}) == 1
+    assert {binding["metric"]["engine"] for binding in bindings} == {"llama_cpp", "vllm"}
+
+
+def test_dcgm_scrape_failure_is_isolated():
+    current = 'up{target_id="demo-dcgm-current",source_kind="synthetic"}'
+    compat = 'up{target_id="demo-dcgm-compat",source_kind="synthetic"}'
+    scenario("scrape_failure", "dcgm/01")
+    try:
+        wait_for(f"{current} == 0", bool, timeout=60)
+        assert query(f"{compat} == 1")
+        assert len(query('up{engine="llama_cpp"} == 1')) == 2
+        wait_for('inferenceops:gpu_temperature_celsius{target_id="demo-dcgm-current"}',
+                 lambda r: not r, timeout=60)
+    finally:
+        scenario("healthy", "dcgm/01")
+    wait_for(f"{current} == 1", bool, timeout=60)
+
+VLLM = 'environment="demo",host_id="demo-host",target_id="demo-vllm-01",source_kind="synthetic"'
+TTFT = f'inferenceops:vllm_ttft_seconds:p95{{{VLLM}}}'
+ITL = f'inferenceops:vllm_itl_seconds:p95{{{VLLM}}}'
+TPOT = f'inferenceops:vllm_tpot_seconds:p95{{{VLLM}}}'
+
+
+def test_vllm_publishes_distinct_quantiles_and_preserves_engine_index():
+    raw = f'vllm:time_to_first_token_seconds_bucket{{{VLLM},le="+Inf"}}'
+    labels = wait_for(raw, bool)[0]["metric"]
+    assert labels["engine"] == "vllm"
+    assert labels["vllm_engine_index"] == "0"
+    assert "exported_engine" not in labels
+    ttft, itl, tpot = [float(wait_for(expr, bool)[0]["value"][1]) for expr in (TTFT, ITL, TPOT)]
+    assert 0 < itl < tpot < ttft
+
+
+def test_incomplete_vllm_histogram_is_suppressed_and_recovers():
+    scenario("incomplete_histogram", "vllm/01")
+    try:
+        metric = 'metric="vllm:time_to_first_token_seconds"'
+        wait_for(f'inferenceops:histogram_incomplete{{{VLLM},{metric}}}', bool, timeout=60)
+        wait_for(TTFT, lambda result: not result, timeout=60)
+        assert query(ITL) and query(TPOT)
+        assert query(f'up{{{VLLM}}} == 1')
+        alert = f'ALERTS{{alertname="RequiredMetricMissing",alertstate="firing",{VLLM},{metric}}}'
+        wait_for(alert, bool, timeout=75)
+    finally:
+        scenario("healthy", "vllm/01")
+    wait_for(TTFT, bool, timeout=60)

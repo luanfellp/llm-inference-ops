@@ -1,0 +1,120 @@
+# Demo inventory: synthetic fixture server only. No real host, no GPU, no model.
+schema_version: "1.0"
+environment: demo
+
+monitoring:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+  evaluation_interval: 15s
+  retention_time: 2d
+  retention_size: 512MB
+  allowed_metric_hosts: [fixture-server]
+
+safety:
+  allow_inference_requests: false
+  allow_model_loading: false
+  allow_runtime_mutations: false
+
+targets:
+  - id: demo-llama-01
+    service_id: coding-assistant
+    deployment_id: demo-configuration-01
+    engine: llama_cpp
+    engine_instance_id: demo-llama-process-01
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-model
+    host_id: demo-host
+    compatibility_profile: llama-cpp-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/llama/01/metrics
+      router_mode: false
+      autoload_allowed: false
+    gpu_bindings:
+      - gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        relation: shared
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m   # shortened for the demo; production default is 5m
+      missing_for: 2m
+
+  - id: demo-llama-02
+    service_id: coding-assistant
+    deployment_id: demo-configuration-01
+    engine: llama_cpp
+    engine_instance_id: demo-llama-process-02
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-model
+    host_id: demo-host
+    compatibility_profile: llama-cpp-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/llama/02/metrics
+      router_mode: false
+      autoload_allowed: false
+    gpu_bindings:
+      - gpu_uuid: GPU-00000000-0000-4000-8000-000000000001
+        relation: shared
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m
+      missing_for: 2m
+
+  - id: demo-vllm-01
+    service_id: demo-generation
+    deployment_id: demo-vllm-deployment
+    engine: vllm
+    engine_instance_id: demo-vllm-process-01
+    engine_revision: synthetic-fixture-v1
+    model_alias: demo-vllm-model
+    host_id: demo-host
+    compatibility_profile: vllm-v1-0-11-2-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metric_scope: replica
+    metrics:
+      url: http://fixture-server:8080/vllm/01/metrics
+    gpu_bindings:
+      - gpu_uuid: GPU-00000000-0000-4000-8000-000000000002
+        relation: exclusive
+    alerting:
+      queue_waiting_threshold: 8
+      queue_for: 2m
+      missing_for: 30s
+
+gpu_exporters:
+  - id: demo-dcgm-current
+    host_id: demo-host
+    provider: nvidia_dcgm
+    exporter_revision: "4.9.0"
+    compatibility_profile: dcgm-4-9-0-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metrics:
+      url: http://fixture-server:8080/dcgm/01/metrics
+    expected_gpus:
+      - GPU-00000000-0000-4000-8000-000000000001
+      - GPU-00000000-0000-4000-8000-000000000002
+
+  - id: demo-dcgm-compat
+    host_id: demo-host-compat
+    provider: nvidia_dcgm
+    exporter_revision: "4.8.4"
+    compatibility_profile: dcgm-4-8-4-demo-v1
+    validation_level: synthetic
+    source_kind: synthetic
+    metrics:
+      url: http://fixture-server:8080/dcgm/02/metrics
+    expected_gpus:
+      - GPU-00000000-0000-4000-8000-000000000003
+      - GPU-00000000-0000-4000-8000-000000000004
+
+active_probes:
+  enabled: false
+
+benchmarks:
+  enabled: false
