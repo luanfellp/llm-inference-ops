@@ -1,64 +1,18 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { EChartsOption } from "echarts";
 import { EChart } from "@/components/EChart";
 import { Alerts, Gpus, Kpi, Services, modelColor } from "@/components/sections";
-import { useAge, useSeries, useSnapshot, type LinkState } from "@/components/useSnapshot";
-import { byLabel, fmtCompact, fmtNumber, scalar, type Locale } from "@/lib/format";
-import { DICTS, type Dict } from "@/lib/i18n";
-
-const WINDOWS = ["1h", "6h", "24h"] as const;
-type Theme = "system" | "light" | "dark";
-
-function Header({ t, link, age, window, setWindow, locale, setLocale, theme, setTheme }: {
-  t: Dict; link: LinkState; age: number | null; window: string; setWindow: (w: string) => void;
-  locale: Locale; setLocale: (l: Locale) => void; theme: Theme; setTheme: (t: Theme) => void;
-}) {
-  const live = link === "live" && age !== null && age < 60;
-  const color = live ? "var(--ok)" : link === "connecting" ? "var(--ink-2)" : "var(--warn)";
-  const status = link === "connecting" ? t.connecting : live ? t.live : t.stale;
-  return (
-    <header className="flex flex-wrap items-end justify-between gap-4 mb-6">
-      <div>
-        <p className="label" style={{ color: "var(--brand)" }}>InferenceOps</p>
-        <h1 className="font-semibold tracking-tight" style={{ fontSize: "clamp(1.8rem, 1.2rem + 2vw, 2.8rem)" }}>{t.title}</h1>
-        <p style={{ color: "var(--ink-2)" }}>{t.subtitle}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold card" style={{ color }} aria-live="polite">
-          <span className={`h-2.5 w-2.5 rounded-full ${live ? "pulse" : ""}`} style={{ background: color }} />
-          {status}{age !== null && <span className="num font-normal" style={{ color: "var(--ink-2)" }}>· {t.updated} {age}{t.seconds}</span>}
-        </span>
-        <div role="group" aria-label={t.window} className="card inline-flex p-1 gap-1">
-          {WINDOWS.map((w) => (
-            <button key={w} type="button" onClick={() => setWindow(w)} aria-pressed={window === w}
-              className="num px-3 py-1 rounded-lg text-sm transition-colors"
-              style={window === w ? { background: "var(--ink)", color: "var(--bg)" } : { color: "var(--ink-2)" }}>{w}</button>
-          ))}
-        </div>
-        <button type="button" className="card px-3 py-1.5 text-sm font-semibold"
-          onClick={() => setLocale(locale === "pt-BR" ? "en" : "pt-BR")}>{locale === "pt-BR" ? "EN" : "PT"}</button>
-        <button type="button" className="card px-3 py-1.5 text-sm" aria-label="theme"
-          onClick={() => {
-            const next: Theme = theme === "system" ? "dark" : theme === "dark" ? "light" : "system";
-            setTheme(next);
-            if (next === "system") document.documentElement.removeAttribute("data-theme");
-            else document.documentElement.setAttribute("data-theme", next);
-          }}>{theme === "dark" ? "◐" : theme === "light" ? "○" : "◑"}</button>
-      </div>
-    </header>
-  );
-}
+import { useAge, useSeries, useSnapshot } from "@/components/useSnapshot";
+import { TopBar, useApp } from "@/components/AppShell";
+import { byLabel, fmtCompact, fmtNumber, scalar, withGaps } from "@/lib/format";
 
 function css(name: string): string {
   return typeof window === "undefined" ? "#888" : getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 export function Console() {
-  const [window, setWindow] = useState<string>("24h");
-  const [locale, setLocale] = useState<Locale>("pt-BR");
-  const [theme, setTheme] = useState<Theme>("system");
-  const t = DICTS[locale];
+  const { t, locale, window } = useApp();
   const { snapshot, link } = useSnapshot(window);
   const age = useAge(snapshot?.generatedAt);
   const trend = useSeries("outputTokensByModel", window);
@@ -83,7 +37,8 @@ export function Console() {
         const c = modelColor(name, models);
         return {
           name, type: "line", stack: "all", smooth: true, showSymbol: false, lineStyle: { width: 2, color: c }, itemStyle: { color: c },
-          areaStyle: { opacity: 0.25, color: c }, data: s.points.map(([ts, v]) => [ts * 1000, v]),
+          areaStyle: { opacity: 0.25, color: c }, connectNulls: false,
+          data: withGaps(s.points, trend?.step ?? 60).map(([ts, v]) => [ts * 1000, v]),
         };
       }),
     };
@@ -106,8 +61,7 @@ export function Console() {
 
   return (
     <main className="mx-auto max-w-[1400px] px-4 sm:px-8 py-8">
-      <Header t={t} link={link} age={age} window={window} setWindow={setWindow}
-        locale={locale} setLocale={setLocale} theme={theme} setTheme={setTheme} />
+      <TopBar title={t.title} subtitle={t.subtitle} link={link} age={age} />
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label={t.speed} hint={t.speedHint} unit={t.speedUnit} tone="brand"

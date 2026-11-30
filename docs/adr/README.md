@@ -79,3 +79,16 @@ real. Revoga a restrição "sem frontend próprio" do P0, com estas condições:
   direto no Prometheus.
 - Implantação no host de monitoramento sem root (Node + `output: standalone`), atrás de autenticação.
 - O Grafana segue no ar até a web atingir paridade (checklist em `web/README.md`).
+
+### ADR-021 — Uso e custos da OpenAI lidos da API de administração, sem armazenamento
+A pedido do mantenedor, o console mostra uso e custos por chave de API da OpenAI. Decisões:
+- Fonte: endpoints de organização da OpenAI (`/v1/organization/usage/completions`,
+  `/v1/organization/costs`, projetos e chaves de projeto), lidos no servidor com uma **Admin API
+  key** (`OPENAI_ADMIN_KEY`), que nunca chega ao navegador nem aparece em mensagens de erro.
+- Custos por chave vêm da própria OpenAI (`group_by=api_key_id`), não de estimativa por preço.
+  Custos sem chave (ferramentas, armazenamento) aparecem separados.
+- Sem banco: cache em memória de 5 min por período (1, 7, 30 dias), porque os dados são diários e
+  os endpoints de admin têm limite de uso. Histórico longo continua sendo o da própria OpenAI.
+- Exceção explícita ao ADR-020 ("Prometheus como única fonte"): dados de faturamento de um
+  provedor externo não são métricas coletáveis por scrape. Se alertas de orçamento forem
+  necessários, o próximo passo é um exporter que publique esses números no Prometheus.

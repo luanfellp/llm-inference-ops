@@ -38,3 +38,17 @@ export function fmtBytes(v: number | null, locale: Locale): string {
   while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
   return `${fmtNumber(n, locale, n >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }
+
+/**
+ * Break a series wherever consecutive samples are more than 1.5 steps apart: the chart then shows
+ * a gap (no measurement) instead of a straight line invented between distant points.
+ * Timestamps in seconds.
+ */
+export function withGaps(points: [number, number][], stepS: number): [number, number | null][] {
+  const out: [number, number | null][] = [];
+  for (let i = 0; i < points.length; i++) {
+    if (i > 0 && points[i][0] - points[i - 1][0] > stepS * 1.5) out.push([points[i - 1][0] + stepS, null]);
+    out.push(points[i]);
+  }
+  return out;
+}

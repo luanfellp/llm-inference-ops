@@ -24,3 +24,16 @@ describe("format", () => {
     expect(fmtBytes(null, "en")).toBe("—");
   });
 });
+
+import { withGaps } from "@/lib/format";
+
+describe("withGaps", () => {
+  it("inserts a null where samples are missing so charts never draw through absent data", () => {
+    const pts: [number, number][] = [[0, 1], [60, 2], [300, 3], [360, 4]];
+    expect(withGaps(pts, 60)).toEqual([[0, 1], [60, 2], [120, null], [300, 3], [360, 4]]);
+  });
+  it("keeps contiguous series untouched and handles empty input", () => {
+    expect(withGaps([[0, 1], [60, 2]], 60)).toEqual([[0, 1], [60, 2]]);
+    expect(withGaps([], 60)).toEqual([]);
+  });
+});

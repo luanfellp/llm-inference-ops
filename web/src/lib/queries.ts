@@ -15,7 +15,7 @@ export type QueryDef = {
   bucket?: "avg" | "min" | "max";
 };
 
-export type RenderOptions = { sourceKind: string; range: string };
+export type RenderOptions = { sourceKind: string; range: string; model?: string };
 
 const OUT_RATE = '{__name__=~"inferenceops:(vllm_)?output_tokens_per_second:rate1m",source_kind="{SK}"}';
 const IN_RATE = '{__name__=~"inferenceops:(vllm_)?prompt(_processed)?_tokens_per_second:rate5m",source_kind="{SK}"}';
@@ -41,7 +41,7 @@ export const QUERIES: QueryDef[] = [
   { id: "tokensByModel", promql: `sum by (model_alias) ${TOKENS_INCREASE}` },
   { id: "servicesOnline", promql: `count(${UP} == 1)` },
   { id: "servicesExpected", promql: 'count(inferenceops:target_expected{engine!="",source_kind="{SK}"})' },
-  { id: "serviceStatus", promql: `max by (model_alias, engine, engine_instance_id) (${UP})` },
+  { id: "serviceStatus", promql: `max by (model_alias, engine, engine_instance_id, compatibility_profile) (${UP})` },
   { id: "servicesUsed", promql: `count(${TRAFFIC} > 0) or on() (0 * count(${TRAFFIC}))` },
   { id: "requestsInFlight", promql: `sum(${IN_FLIGHT})` },
   { id: "requestsWaiting", promql: `sum(${WAITING})` },
@@ -55,6 +55,7 @@ export const QUERIES: QueryDef[] = [
   { id: "gpuXidWindow", promql: GPU("gpu_xid_errors_window") },
   { id: "gpuExpected", promql: 'count(inferenceops:gpu_expected{source_kind="{SK}"})' },
   { id: "gpuBindings", promql: 'max by (gpu_uuid, model_alias) (inferenceops:gpu_binding{source_kind="{SK}"})' },
+  { id: "capabilities", promql: 'max by (compatibility_profile, engine, capability, status, limitation) (inferenceops:capability_status{source_kind="{SK}"})' },
   { id: "alertsFiring", promql: 'max by (alertname, severity, target_id, gpu) (ALERTS{alertstate="firing",source_kind="{SK}"})' },
 ];
 
@@ -67,14 +68,43 @@ export const RANGE_QUERIES: QueryDef[] = [
   { id: "gpuMemoryUsedRatio", promql: GPU("gpu_memory_used_ratio") },
 ];
 
+/** Per-model engine detail charts (vLLM latency families; throughput and queue for every engine). */
+const M = 'model_alias="{MODEL}",source_kind="{SK}"';
+const quantiles = (record: string) => ["p50", "p95", "p99"].map(
+  (q) => `label_replace(max(inferenceops:${record}:${q}{${M}}), "quantile", "${q}", "", "")`,
+).join(" or ");
+export const ENGINE_RANGE_QUERIES: QueryDef[] = [
+  { id: "engineThroughput", promql:
+    `label_replace(sum({__name__=~"inferenceops:(vllm_)?output_tokens_per_second:rate1m",${M}}), "kind", "output", "", "")` +
+    ` or label_replace(sum({__name__=~"inferenceops:(vllm_)?prompt(_processed)?_tokens_per_second:rate5m",${M}}), "kind", "input", "", "")` },
+  { id: "engineRequests", bucket: "max", promql:
+    `label_replace(sum({__name__=~"inferenceops:(requests_active|vllm_requests_running)",${M}}), "kind", "running", "", "")` +
+    ` or label_replace(sum({__name__=~"inferenceops:(requests_waiting|vllm_requests_waiting)",${M}}), "kind", "waiting", "", "")` },
+  { id: "engineTtft", promql: quantiles("vllm_ttft_seconds") },
+  { id: "engineItl", promql: quantiles("vllm_itl_seconds") },
+  { id: "engineTpot", promql: quantiles("vllm_tpot_seconds") },
+  { id: "engineCache", promql:
+    `label_replace(max(inferenceops:vllm_kv_cache_usage_ratio{${M}}), "kind", "kv_cache", "", "")` +
+    ` or label_replace(max(inferenceops:vllm_prefix_cache_hit_ratio:rate5m{${M}}), "kind", "prefix_hit", "", "")` },
+  { id: "engineFinish", promql: `sum by (finished_reason) (inferenceops:vllm_request_success_per_second:rate5m{${M}})` },
+  { id: "enginePreemptions", promql: `sum(inferenceops:vllm_preemptions_per_second:rate5m{${M}})`, bucket: "max" },
+];
+
 const RANGE_RE = /^[1-9][0-9]{0,3}[smhd]$/;
+/** Model aliases are inventory label values; anything else could break out of the PromQL string. */
+const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 export function renderQuery(q: QueryDef, opts: RenderOptions): string {
   if (!(SOURCE_KINDS as readonly string[]).includes(opts.sourceKind)) {
     throw new Error(`invalid source_kind: ${JSON.stringify(opts.sourceKind)}`);
   }
   if (!RANGE_RE.test(opts.range)) throw new Error(`invalid range: ${JSON.stringify(opts.range)}`);
-  return q.promql.replaceAll("{SK}", opts.sourceKind).replaceAll("{RANGE}", opts.range);
+  let out = q.promql.replaceAll("{SK}", opts.sourceKind).replaceAll("{RANGE}", opts.range);
+  if (out.includes("{MODEL}")) {
+    if (!opts.model || !MODEL_RE.test(opts.model)) throw new Error(`invalid model: ${JSON.stringify(opts.model)}`);
+    out = out.replaceAll("{MODEL}", opts.model);
+  }
+  return out;
 }
 
 export function findQuery(catalog: QueryDef[], id: string): QueryDef | undefined {
