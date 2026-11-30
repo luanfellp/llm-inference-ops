@@ -82,8 +82,18 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
   indisponível no WSL deste ambiente, então `make test` não rodou inteiro).
 - Incidente: `nvidia-smi` durante a descoberta coincidiu com Xid 175/154 em duas GPUs e o host
   precisou de reboot. Lição genérica registrada em `docs/runbooks/gpu-health.md`.
-- Falta: decidir onde roda o Prometheus real (um endpoint só responde de dentro do host), ligar o
-  datasource ao Grafana existente, observar llama.cpp sob carga, baseline (PILOT-01).
+- Coleta contínua real (2026-11-30): Prometheus standalone sem root no próprio host das engines
+  (`deploy/standalone/`, ADR-018). 3 alvos `up`, regras e matriz de capacidades avaliando, nenhum
+  alerta. Dashboards importados num Grafana existente com datasource próprio (ADR-019). Todas as
+  queries dos 6 dashboards executadas contra o Prometheus real: 0 erros; vazios esperados = sem
+  alertas, sem exporter de GPU/node, latências vLLM sem requisições na janela.
+- GPU-01 real (2026-11-30): teste único de NVML (0,53 s, sem Xid) e DCGM exporter 4.9.0 oficial
+  ligado só em localhost. Perfil `dcgm-4-9-0-v1` (production-observed): o contrato sintético exigia
+  `DCGM_FI_DEV_XID_ERROR`, ausente na configuração padrão; agora opcional, e o XID vem do log do kernel.
+  VRAM, utilização, potência e temperatura das 8 GPUs chegando ao Prometheus.
+- Dashboard executivo (en + pt-BR) para público não técnico, com VRAM por GPU física.
+- Falta: observar llama.cpp e vLLM sob carga real, autenticação no Prometheus (web.yml),
+  Alertmanager/roteamento, coletar XID pelo exporter (CSV customizado), baseline (PILOT-01).
 
 PROBE-01 e PILOT-01 seguem pendentes.
 A coleta nativa é uma etapa separada da validação sintética.

@@ -7,6 +7,7 @@
 | `fixtures/sanitized/llama_cpp/b10864-single-model.prom` | sanitized-observed | Real `/metrics` of llama-server b10864 (5d806aa25), 2026-11-30 | HELP/TYPE lines as exposed; every value replaced by 0 |
 | `fixtures/sanitized/vllm/v0-21-0-pooling.prom` | sanitized-observed | Real `/metrics` of vLLM 0.21.0, pooling runner, 2026-11-30 | HELP/TYPE/label keys/buckets as exposed; values replaced (0, `_created` = fixed timestamp), `model_name` renamed to `model-a`; `python_*`, `process_*`, `http_*` and `vllm:cache_config_info` dropped |
 | `fixtures/sanitized/vllm/v0-33-0-generate-tp2.prom` | sanitized-observed | Real `/metrics` of vLLM 0.33.0, generate runner, TP=2, 2026-11-30 | Same sanitization as above |
+| `fixtures/sanitized/nvidia_dcgm/4-9-0-default-8gpu.prom` | sanitized-observed | Real `/metrics` of dcgm-exporter 4.9.0 (official image, default counters, no SYS_ADMIN), 2026-11-30 | HELP/TYPE/label keys as exposed; values zeroed; UUID, PCI bus id, GPU model, hostname and driver version replaced |
 
 Sanitization keeps structure only. No hostname, address, deployment name, model name or value from
 the observed environment is committed; raw snapshots stay in the gitignored `artifacts/`.

@@ -1,5 +1,6 @@
 """LIVE-01: profiles derived from observed (sanitized) expositions of real engine builds."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,20 @@ OBSERVED = [
     ("llama-cpp-b10864-v1", "llama_cpp", SANITIZED / "llama_cpp/b10864-single-model.prom"),
     ("vllm-v1-0-21-0-v1", "vllm", SANITIZED / "vllm/v0-21-0-pooling.prom"),
     ("vllm-v1-0-33-0-v1", "vllm", SANITIZED / "vllm/v0-33-0-generate-tp2.prom"),
+    ("dcgm-4-9-0-v1", "nvidia_dcgm", SANITIZED / "nvidia_dcgm/4-9-0-default-8gpu.prom"),
 ]
+
+
+def test_dcgm_fixture_hides_hardware_identity():
+    text = (SANITIZED / "nvidia_dcgm/4-9-0-default-8gpu.prom").read_text(encoding="utf-8")
+    uuids = {u for u in re.findall(r'UUID="([^"]+)"', text)}
+    assert uuids and all(u.startswith("GPU-00000000-0000-4000-8000-") for u in uuids)
+    assert set(re.findall(r'modelName="([^"]+)"', text)) == {"NVIDIA GPU"}
+
+
+def test_dcgm_observed_profile_does_not_require_families_absent_by_default():
+    contract = load_contract("dcgm-4-9-0-v1", "nvidia_dcgm")
+    assert "DCGM_FI_DEV_XID_ERROR" not in contract.required_names()
 
 
 def test_vllm_0_33_admission_rejections_has_no_engine_label():

@@ -89,20 +89,36 @@ def _scrape_job(inv: Inventory, t: Target | GpuExporter, contract: Contract) -> 
     return job
 
 
+RULE_DIRS = ("rules", "alerts", "generated")
+MONITORING_DIR = Path(__file__).resolve().parents[3] / "monitoring"
+
+
 def render_prometheus(inv: Inventory, contracts: dict[str, Contract]) -> dict:
-    return {
+    m = inv.monitoring
+    bundle = m.layout == "bundle"
+    root = "" if bundle else "/etc/prometheus/"
+    alertmanagers = m.alertmanagers if m.alertmanagers is not None else (
+        [] if bundle else ["alertmanager:9093"])
+    config = {
         "global": {
-            "scrape_interval": inv.monitoring.scrape_interval,
-            "scrape_timeout": inv.monitoring.scrape_timeout,
-            "evaluation_interval": inv.monitoring.evaluation_interval,
+            "scrape_interval": m.scrape_interval,
+            "scrape_timeout": m.scrape_timeout,
+            "evaluation_interval": m.evaluation_interval,
             "external_labels": {"inferenceops_environment": inv.environment},
         },
-        "rule_files": ["/etc/prometheus/rules/*.yml", "/etc/prometheus/alerts/*.yml",
-                       "/etc/prometheus/generated/*.yml"],
-        "alerting": {"alertmanagers": [{"static_configs": [{"targets": ["alertmanager:9093"]}]}]},
-        "scrape_configs": [_scrape_job(inv, t, contracts[t.id])
-                           for t in [*inv.targets, *inv.gpu_exporters]],
+        "rule_files": [f"{root}{d}/*.yml" for d in RULE_DIRS],
     }
+    if alertmanagers:
+        config["alerting"] = {"alertmanagers": [{"static_configs": [{"targets": alertmanagers}]}]}
+    config["scrape_configs"] = [_scrape_job(inv, t, contracts[t.id])
+                                for t in [*inv.targets, *inv.gpu_exporters]]
+    return config
+
+
+def _static_rule_files() -> dict[str, str]:
+    """Static rules/alerts shipped inside a bundle so the directory is self-contained."""
+    return {f"{d}/{p.name}": p.read_text(encoding="utf-8")
+            for d in ("rules", "alerts") for p in sorted((MONITORING_DIR / d).glob("*.yml"))}
 
 
 def _sel(labels: dict[str, str]) -> str:
@@ -259,12 +275,15 @@ def render_all(inv: Inventory, src: str) -> dict[str, str]:
                       for t in inv.gpu_exporters})
     head = HEADER.format(src=src)
     m = inv.monitoring
-    return {
+    files = {
         "prometheus.yml": head + _dump(render_prometheus(inv, contracts)),
         "generated/inventory.yml": head + _dump(render_inventory_rules(inv, contracts)),
         "compose.env": head + f"PROM_RETENTION_TIME={m.retention_time}\n"
                               f"PROM_RETENTION_SIZE={m.retention_size}\n",
     }
+    if m.layout == "bundle":
+        files.update(_static_rule_files())
+    return files
 
 
 def write_all(files: dict[str, str], out: Path) -> list[Path]:

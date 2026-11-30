@@ -1,0 +1,371 @@
+# Metric contract for NVIDIA dcgm-exporter 4.9.0 as observed on a real host (LIVE-01).
+# validation_level=production-observed: names, TYPE lines and label keys compared with a real
+# /metrics exposition. The committed fixture is structure-only (values zeroed, identities replaced).
+profile_id: dcgm-4-9-0-v1
+exporter: nvidia_dcgm
+validation_level: production-observed
+source_revision: dcgm-exporter-4.9.0
+reference_revision: nvcr.io/nvidia/k8s/dcgm-exporter:4.9.0 (DCGM 4.7.0), observed /metrics, default counters,
+  no SYS_ADMIN
+fixture_kind: sanitized-observed
+notes:
+- 'Every family is per physical GPU (identity: gpu_uuid). Never sum utilization, temperature or ratios
+  across GPUs; bytes and watts may be summed per host.'
+- Dashboards and alerts consume only inferenceops:gpu_* recording rules (SI units), so 4.8.4 and 4.9.0
+  render identically.
+- dcgm-exporter 4.9.0 renamed every default family and switched to SI units; a 4.8.4 profile against a
+  4.9.0 exporter must report RequiredMetricMissing.
+- 'Observed 2026-11-30 with the official 4.9.0 image, default counters and WITHOUT --cap-add SYS_ADMIN,
+  8 physical GPUs, no MIG. Families declared by dcgm-4-9-0-demo-v1 but absent in that configuration: DCGM_FI_DEV_XID_ERROR,
+  DCGM_EXP_XID_ERRORS_TOTAL, DCGM_FI_DEV_ECC_DBE_VOL_TOTAL, DCGM_FI_DEV_GPU_POWER_THROTTLE_SECONDS_TOTAL,
+  DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL, DCGM_FI_PROF_SM_UTIL_RATIO. They stay optional here;
+  the XID last-code family is therefore not required.'
+- 'Observed label keys: gpu, UUID, pci_bus_id, device, modelName, hostname, DCGM_FI_SYSTEM_DRIVER_VERSION.'
+families:
+- metric_id: memory_used
+  name: DCGM_FI_DEV_FB_USED_BYTES
+  type: gauge
+  unit: byte
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Framebuffer memory used.
+- metric_id: memory_free
+  name: DCGM_FI_DEV_FB_FREE_BYTES
+  type: gauge
+  unit: byte
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Framebuffer memory free.
+- metric_id: memory_reserved
+  name: DCGM_FI_DEV_FB_RESERVED_BYTES
+  type: gauge
+  unit: byte
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Framebuffer memory reserved by the driver.
+- metric_id: gpu_utilization
+  name: DCGM_FI_DEV_GPU_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: GPU utilization; sample period varies by product.
+- metric_id: memory_copy_utilization
+  name: DCGM_FI_DEV_MEMORY_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Memory utilization.
+- metric_id: gpu_temperature
+  name: DCGM_FI_DEV_GPU_TEMP_CELSIUS
+  type: gauge
+  unit: celsius
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: GPU temperature.
+- metric_id: memory_temperature
+  name: DCGM_FI_DEV_MEMORY_TEMP_CELSIUS
+  type: gauge
+  unit: celsius
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Memory temperature.
+- metric_id: power
+  name: DCGM_FI_DEV_BOARD_POWER_WATTS
+  type: gauge
+  unit: watt
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Board power draw.
+- metric_id: energy
+  name: DCGM_FI_DEV_GPU_ENERGY_JOULES_TOTAL
+  type: counter
+  unit: joule
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: true
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Energy consumed since the driver was last reloaded (resets on driver reload).
+- metric_id: sm_clock
+  name: DCGM_FI_DEV_SM_CLOCK_HERTZ
+  type: gauge
+  unit: hertz
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: SM clock frequency.
+- metric_id: memory_clock
+  name: DCGM_FI_DEV_MEMORY_CLOCK_HERTZ
+  type: gauge
+  unit: hertz
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Memory clock frequency.
+- metric_id: xid_last
+  name: DCGM_FI_DEV_XID_ERROR
+  type: gauge
+  unit: xid_code
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Value (code) of the last XID error encountered; 0 when none was seen.
+- metric_id: pcie_replay
+  name: DCGM_FI_DEV_PCIE_REPLAY_TOTAL
+  type: counter
+  unit: retry
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: PCIe retries.
+- metric_id: row_remap_uncorrectable
+  name: DCGM_FI_DEV_ROW_REMAP_UNCORRECTABLE_TOTAL
+  type: counter
+  unit: row
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Rows remapped due to uncorrectable memory errors.
+- metric_id: row_remap_correctable
+  name: DCGM_FI_DEV_ROW_REMAP_CORRECTABLE_TOTAL
+  type: counter
+  unit: row
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Rows remapped due to correctable memory errors.
+- metric_id: row_remap_failed
+  name: DCGM_FI_DEV_ROW_REMAP_FAILED
+  type: gauge
+  unit: boolean
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: 1 when row remapping has failed (GPU needs service).
+- metric_id: graphics_engine_active
+  name: DCGM_FI_PROF_GR_ENGINE_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Ratio of time the graphics engine is active (DCP profiling).
+- metric_id: tensor_active
+  name: DCGM_FI_PROF_TENSOR_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Ratio of cycles the tensor (HMMA) pipe is active (DCP profiling).
+- metric_id: dram_active
+  name: DCGM_FI_PROF_DRAM_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Ratio of cycles the device memory interface is active (DCP profiling).
+- metric_id: sm_active
+  name: DCGM_FI_PROF_SM_UTIL_RATIO
+  type: gauge
+  unit: ratio
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Ratio of cycles an SM has at least one warp assigned (DCP profiling, opt-in). Opt-in upstream
+    (commented in default CSV).
+- metric_id: power_throttle
+  name: DCGM_FI_DEV_GPU_POWER_THROTTLE_SECONDS_TOTAL
+  type: counter
+  unit: second
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Time throttled by power policy (opt-in). Opt-in upstream (commented in default CSV).
+- metric_id: thermal_throttle
+  name: DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL
+  type: counter
+  unit: second
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Time throttled by thermal policy (opt-in). Opt-in upstream (commented in default CSV).
+- metric_id: xid_errors
+  name: DCGM_EXP_XID_ERRORS_TOTAL
+  type: counter
+  unit: error
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: XID errors counted by the exporter, label `xid` carries the code (opt-in). Opt-in upstream
+    (commented in default CSV).
+- metric_id: ecc_dbe_volatile
+  name: DCGM_FI_DEV_ECC_DBE_VOL_TOTAL
+  type: counter
+  unit: error
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: rate_before_sum
+    allowed_across: none
+  description: Volatile double-bit ECC errors (opt-in). Opt-in upstream (commented in default CSV).
+- metric_id: memory_capacity
+  name: DCGM_FI_DEV_FB_CAPACITY_BYTES
+  type: gauge
+  unit: byte
+  measurement_point: device
+  population: per_physical_gpu
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: Total GPU framebuffer memory in bytes (collected by default since 4.9.0).
+capabilities:
+- id: vram_usage
+  status: supported
+  source: memory_used
+- id: gpu_utilization
+  status: supported
+  source: gpu_utilization
+  limitation: Coarse NVML utilization; sample period varies by product. Prefer sm_active for saturation.
+- id: temperature
+  status: supported
+  source: gpu_temperature
+- id: power_draw
+  status: supported
+  source: power
+- id: energy
+  status: supported
+  source: energy
+  limitation: Counter resets on driver reload; always use rate()/increase().
+- id: xid_last_code
+  status: unknown
+  source: xid_last
+  limitation: 'not exposed by the default 4.9.0 container configuration; read the kernel log (NVRM: Xid)'
+- id: profiling_dcp
+  status: unknown
+  source: tensor_active
+  limitation: DCP fields need a datacenter GPU with profiling enabled; not validated.
+- id: sm_active
+  status: unknown
+  source: sm_active
+  limitation: Commented out upstream (opt-in custom counters CSV).
+- id: throttle_time
+  status: unknown
+  source: thermal_throttle
+  limitation: Commented out upstream (opt-in custom counters CSV).
+- id: xid_error_count
+  status: unknown
+  source: xid_errors
+  limitation: DCGM_EXP_XID_ERRORS_TOTAL is opt-in (exporter collector).
+- id: ecc_double_bit
+  status: unknown
+  source: ecc_dbe_volatile
+  limitation: Commented out upstream (opt-in custom counters CSV).
+- id: mig_partitions
+  status: unsupported
+  limitation: MIG instance series (GPU_I_ID/GPU_I_PROFILE) are filtered at scrape in this profile.

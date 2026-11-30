@@ -44,6 +44,11 @@ class Monitoring(Strict):
     retention_time: str = "7d"
     retention_size: str = "1GB"
     allowed_metric_hosts: list[str] = Field(min_length=1)
+    # container: paths for the demo compose stack (/etc/prometheus/...).
+    # bundle: self-contained directory (relative rule paths) for a standalone Prometheus.
+    layout: Literal["container", "bundle"] = "container"
+    # host:port of Alertmanagers; None = layout default (compose service, or none for bundle).
+    alertmanagers: list[str] | None = None
 
     @model_validator(mode="after")
     def _timeouts(self) -> Monitoring:

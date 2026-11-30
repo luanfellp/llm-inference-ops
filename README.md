@@ -88,6 +88,18 @@ Without make: `uv run inferenceops render --config config/demo.yaml --output bui
 
 Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 
+## Real deployment (standalone, no root)
+
+Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host
+as an unprivileged user with [deploy/standalone/](deploy/standalone/README.md). Dashboards select
+their Prometheus through a `datasource` variable, so they can be imported into an existing Grafana
+next to other Prometheus datasources.
+
+**Executive Overview** (`executive-overview.json`) is a one-page, presentation-friendly board across
+engines: output/input tokens per second, tokens served, APIs online and with traffic, GPUs
+allocated per model, latency, KV/prefix cache and API status history. It keeps the same rules as
+the operational boards: one `source_kind` at a time, and no zero where telemetry is missing.
+
 ## Grafana Host Operations
 
 Open [Host Operations](http://127.0.0.1:13000/d/inferenceops-host-operations) in the local demo.

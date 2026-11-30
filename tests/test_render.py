@@ -78,3 +78,38 @@ def test_two_vllm_targets_do_not_produce_duplicate_recording_rules(tmp_path):
     ]
     duplicates = {k for k in keys if keys.count(k) > 1}
     assert not duplicates
+
+
+def _bundle_inventory(tmp_path, **monitoring):
+    raw = yaml.safe_load((ROOT / "config/demo.yaml").read_text())
+    raw["monitoring"].update(layout="bundle", **monitoring)
+    path = tmp_path / "bundle.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    return load_inventory(path), str(path)
+
+
+def test_bundle_layout_uses_relative_rule_paths_and_ships_static_rules(tmp_path):
+    inv, src = _bundle_inventory(tmp_path)
+    files = render_all(inv, src)
+    prom = yaml.safe_load(files["prometheus.yml"])
+    assert prom["rule_files"] == ["rules/*.yml", "alerts/*.yml", "generated/*.yml"]
+    assert "alerting" not in prom  # no Alertmanager unless configured
+    for rel in ("rules/llama_cpp.yml", "rules/vllm.yml", "alerts/inferenceops.yml"):
+        assert files[rel] == (ROOT / "monitoring" / rel).read_text()
+
+
+def test_bundle_layout_can_point_to_an_existing_alertmanager(tmp_path):
+    inv, src = _bundle_inventory(tmp_path, alertmanagers=["am.example:9093"])
+    prom = yaml.safe_load(render_all(inv, src)["prometheus.yml"])
+    assert prom["alerting"]["alertmanagers"][0]["static_configs"][0]["targets"] == [
+        "am.example:9093"
+    ]
+
+
+def test_container_layout_is_unchanged_by_default():
+    prom = yaml.safe_load(rendered()["prometheus.yml"])
+    assert prom["rule_files"][0] == "/etc/prometheus/rules/*.yml"
+    assert prom["alerting"]["alertmanagers"][0]["static_configs"][0]["targets"] == [
+        "alertmanager:9093"
+    ]
+    assert "rules/llama_cpp.yml" not in rendered()
