@@ -67,7 +67,11 @@
         "refresh": 2,
         "multi": false,
         "includeAll": false,
-        "sort": 1
+        "sort": 1,
+        "current": {
+          "text": "native",
+          "value": "native"
+        }
       }
     ]
   },
@@ -966,6 +970,97 @@
     },
     {
       "id": 15,
+      "type": "stat",
+      "title": "GPU health",
+      "description": "GPU errors (XID) counted by the GPU exporter in its recent window. Requires the exporter's XID counters.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(inferenceops:gpu_xid_errors_window{environment=~\"$environment\",source_kind=\"$source_kind\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "GPU measurement not installed",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No errors",
+                  "color": "green"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": null,
+                "result": {
+                  "text": "GPU error",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 34
+        }
+      }
+    },
+    {
+      "id": 16,
       "type": "bargauge",
       "title": "VRAM used (GB)",
       "description": "Memory in use on each GPU, measured by a GPU exporter (DCGM).",
@@ -974,9 +1069,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
+        "x": 6,
         "y": 37,
-        "w": 12,
+        "w": 9,
         "h": 8
       },
       "targets": [
@@ -1019,7 +1114,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "type": "bargauge",
       "title": "GPUs per model",
       "description": "GPUs assigned to each AI model in the inventory.",
@@ -1028,9 +1123,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
+        "x": 15,
         "y": 37,
-        "w": 12,
+        "w": 9,
         "h": 8
       },
       "targets": [
@@ -1073,7 +1168,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "type": "state-timeline",
       "title": "Availability over time",
       "description": "Green while each AI service was being collected, red when collection failed.",

@@ -14,7 +14,7 @@ versão (LIVE-01). Não identifica o ambiente e não é garantia para outras ver
 | SGLang / Ollama | — | planned | — | ENGINE-02 (P2) |
 | NVIDIA DCGM Exporter 4.8.4 | `dcgm-4-8-4-demo-v1` | **synthetic** | `tests/test_dcgm.py`, `tests/rules/dcgm.test.yml` | GPU física, perfil legado normalizado em SI |
 | NVIDIA DCGM Exporter 4.9.0 | `dcgm-4-9-0-demo-v1` | **synthetic** | Mesmos testes | GPU física, nomes e unidades da versão 4.9 |
-| NVIDIA DCGM Exporter 4.9.0 (imagem oficial, contadores padrão, sem SYS_ADMIN) | `dcgm-4-9-0-v1` | **production-observed** | `tests/test_observed_profiles.py`, `fixtures/sanitized/nvidia_dcgm/` | 8 GPUs, sem MIG. XID, ECC, throttling e `PROF_SM` ausentes nessa configuração |
+| NVIDIA DCGM Exporter 4.9.0 (imagem oficial, contadores padrão, sem SYS_ADMIN) | `dcgm-4-9-0-v1` | **production-observed** | `tests/test_observed_profiles.py`, `fixtures/sanitized/nvidia_dcgm/` | 8 GPUs, sem MIG. Com `deploy/dcgm/inferenceops-counters-4.9.0.csv`: XID contado por janela (`DCGM_EXP_XID_ERRORS_COUNT`, 0 quando saudável). ECC, throttling e `PROF_SM` ausentes |
 
 Antes de implantar DCGM, ver
 `docs/runbooks/gpu-health.md`: consultas NVML podem travar se o GSP da GPU não responde.

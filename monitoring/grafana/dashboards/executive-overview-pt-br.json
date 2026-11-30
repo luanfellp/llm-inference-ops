@@ -67,7 +67,11 @@
         "refresh": 2,
         "multi": false,
         "includeAll": false,
-        "sort": 1
+        "sort": 1,
+        "current": {
+          "text": "native",
+          "value": "native"
+        }
       }
     ]
   },
@@ -966,6 +970,97 @@
     },
     {
       "id": 15,
+      "type": "stat",
+      "title": "Saúde das GPUs",
+      "description": "Erros de GPU (XID) contados pelo exporter de GPU na janela recente. Requer os contadores de XID do exporter.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(inferenceops:gpu_xid_errors_window{environment=~\"$environment\",source_kind=\"$source_kind\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Medição de GPU não instalada",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Sem erros",
+                  "color": "green"
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": null,
+                "result": {
+                  "text": "Erro de GPU",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 34
+        }
+      }
+    },
+    {
+      "id": 16,
       "type": "bargauge",
       "title": "VRAM usada (GB)",
       "description": "Memória em uso em cada GPU, medida por um exporter de GPU (DCGM).",
@@ -974,9 +1069,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 0,
+        "x": 6,
         "y": 37,
-        "w": 12,
+        "w": 9,
         "h": 8
       },
       "targets": [
@@ -1019,7 +1114,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "type": "bargauge",
       "title": "GPUs por modelo",
       "description": "GPUs atribuídas a cada modelo de IA no inventário.",
@@ -1028,9 +1123,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
+        "x": 15,
         "y": 37,
-        "w": 12,
+        "w": 9,
         "h": 8
       },
       "targets": [
@@ -1073,7 +1168,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "type": "state-timeline",
       "title": "Disponibilidade ao longo do tempo",
       "description": "Verde enquanto cada serviço de IA era coletado, vermelho quando a coleta falhou.",

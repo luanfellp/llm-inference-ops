@@ -59,6 +59,9 @@ TEXT = {
         "vram_gb": ("VRAM used (GB)", "Memory in use on each GPU, measured by a GPU exporter "
                     "(DCGM)."),
         "per_model": ("GPUs per model", "GPUs assigned to each AI model in the inventory."),
+        "health": ("GPU health", "GPU errors (XID) counted by the GPU exporter in its recent "
+                   "window. Requires the exporter's XID counters."),
+        "health_words": ("No errors", "GPU error"),
         "history": ("Availability over time", "Green while each AI service was being "
                     "collected, red when collection failed."),
         "words": ("Online", "Offline", "Fast", "Normal", "Slow"), "gpu": "GPU",
@@ -102,6 +105,9 @@ TEXT = {
         "vram_gb": ("VRAM usada (GB)", "Memória em uso em cada GPU, medida por um exporter de "
                     "GPU (DCGM)."),
         "per_model": ("GPUs por modelo", "GPUs atribuídas a cada modelo de IA no inventário."),
+        "health": ("Saúde das GPUs", "Erros de GPU (XID) contados pelo exporter de GPU na janela "
+                   "recente. Requer os contadores de XID do exporter."),
+        "health_words": ("Sem erros", "Erro de GPU"),
         "history": ("Disponibilidade ao longo do tempo", "Verde enquanto cada serviço de IA "
                     "era coletado, vermelho quando a coleta falhou."),
         "words": ("No ar", "Fora do ar", "Rápido", "Normal", "Lento"), "gpu": "GPU",
@@ -236,14 +242,26 @@ def _gpus(b: _Board) -> list[dict]:
                 defaults={"min": 0, "max": 1, "decimals": 0, "color": {"mode": "thresholds"},
                           "thresholds": _steps(("green", None), ("yellow", 0.7),
                                                ("red", 0.9))}),
+        b.panel("stat", "health", [(f"sum(inferenceops:gpu_xid_errors_window{{{SEL}}})", "")],
+                6, 8, "none", no_value=b.t["no_gpu"],
+                options={"reduceOptions": REDUCE, "colorMode": "background", "graphMode": "none",
+                         "textMode": "value", "justifyMode": "center",
+                         "text": {"valueSize": 34}},
+                defaults={"color": {"mode": "thresholds"},
+                          "thresholds": _steps(("green", None), ("red", 1)),
+                          "mappings": [
+                              {"type": "value", "options": {"0": {
+                                  "text": b.t["health_words"][0], "color": "green"}}},
+                              {"type": "range", "options": {"from": 1, "to": None, "result": {
+                                  "text": b.t["health_words"][1], "color": "red"}}}]}),
         b.panel("bargauge", "vram_gb", [(f"max by (gpu) (inferenceops:gpu_memory_used_bytes"
-                                         f"{{{SEL}}})", legend)], 12, 8, "bytes",
+                                         f"{{{SEL}}})", legend)], 9, 8, "bytes",
                 instant=True, no_value=b.t["no_gpu"],
                 options={"orientation": "horizontal", "displayMode": "gradient",
                          "valueMode": "color", "showUnfilled": True, "reduceOptions": REDUCE},
                 defaults={"min": 0, "color": {"mode": "continuous-BlPu"}}),
         b.panel("bargauge", "per_model", [(f"count by (model_alias) ({BINDING})",
-                                           "{{model_alias}}")], 12, 8, "none", instant=True,
+                                           "{{model_alias}}")], 9, 8, "none", instant=True,
                 options={"orientation": "horizontal", "displayMode": "gradient",
                          "valueMode": "color", "showUnfilled": True, "reduceOptions": REDUCE},
                 defaults={"min": 0, "color": {"mode": "continuous-purples"}}),
@@ -263,7 +281,11 @@ def _variables() -> list[dict]:
                           "refId": f"var-{name}"},
                 "refresh": 2, "multi": multi, "includeAll": multi, "sort": 1,
                 **({"current": {"text": "All", "value": "$__all"}} if multi else {})}
-    return [var("environment", True), var("source_kind", False)]
+    # Hidden variable: default to production data. Grafana falls back to the first option when
+    # "native" does not exist (e.g. the synthetic demo), and alphabetical order would otherwise
+    # pick "benchmark" before "native".
+    source_kind = {**var("source_kind", False), "current": {"text": "native", "value": "native"}}
+    return [var("environment", True), source_kind]
 
 
 def executive_overview(lang: str = "en") -> dict:

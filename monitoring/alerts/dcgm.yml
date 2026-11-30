@@ -31,6 +31,18 @@ groups:
             GpuXidErrorReported when the exporter enables it, because it counts events.
           runbook_url: docs/runbooks/gpu-health.md
 
+      - alert: GpuXidErrorsInWindow
+        expr: inferenceops:gpu_xid_errors_window > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu_uuid }} ({{ $labels.host_id }}): {{ $value }} XID error(s) in the exporter window"
+          description: >-
+            From the opt-in DCGM_EXP_XID_ERRORS_COUNT gauge (errors in the exporter window, default
+            5 minutes). Check the kernel log (NVRM: Xid) for the code before touching the GPU; do
+            not run NVML tools in a loop against a GPU whose GSP may be unresponsive.
+          runbook_url: docs/runbooks/gpu-health.md
+
       - alert: GpuRowRemapFailed
         expr: inferenceops:gpu_row_remap_failed == 1
         for: 1m

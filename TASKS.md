@@ -91,7 +91,11 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
   ligado só em localhost. Perfil `dcgm-4-9-0-v1` (production-observed): o contrato sintético exigia
   `DCGM_FI_DEV_XID_ERROR`, ausente na configuração padrão; agora opcional, e o XID vem do log do kernel.
   VRAM, utilização, potência e temperatura das 8 GPUs chegando ao Prometheus.
-- Dashboard executivo (en + pt-BR) para público não técnico, com VRAM por GPU física.
+- Dashboard executivo (en + pt-BR) para público não técnico, com VRAM por GPU física e saúde
+  das GPUs (XID).
+- XID pelo exporter: `DCGM_FI_DEV_XID_ERROR` fica vazio (não exportado) até o primeiro XID;
+  CSV de contadores em `deploy/dcgm/` habilita `DCGM_EXP_XID_ERRORS_COUNT` (0 quando saudável).
+  Regra `inferenceops:gpu_xid_errors_window` + alerta `GpuXidErrorsInWindow` com teste promtool.
 - Falta: observar llama.cpp e vLLM sob carga real, autenticação no Prometheus (web.yml),
   Alertmanager/roteamento, coletar XID pelo exporter (CSV customizado), baseline (PILOT-01).
 

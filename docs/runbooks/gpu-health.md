@@ -26,3 +26,20 @@ reboot.
 3. If an NVML query is still needed, run it once with a short `timeout`, never in a loop, and never
    retry after a timeout.
 4. Check persistence mode with the owner before deploying a continuously polling exporter.
+
+## When a GPU stops answering (Xid 175 → Xid 154)
+
+Observed pattern: the GPU's GSP firmware stops answering RPCs, possibly while the GPU is idle and
+cool. Whatever process asks next (an inference worker, `nvidia-smi`, the DCGM exporter) blocks
+for ~75 s, the kernel logs Xid 175 and then Xid 154 "GPU Reset Required". The process named in the
+Xid line is usually a victim, not the cause; the RPC that timed out varies between occurrences.
+Kernel `soft lockup` traces inside `rm_ioctl` may appear, and other GPUs' driver calls can stall
+too, so `nvidia-smi` and exporter scrapes become slow for every GPU (`MetricsScrapeFailed`).
+
+1. Do not retry NVML tools in a loop. Read `journalctl -k -b | grep -iE 'Xid|soft lockup'`.
+2. Collect evidence **before** resetting: `sudo nvidia-bug-report.sh --safe-mode --extra-system-data`.
+3. Stop processes using the affected GPUs (including the exporter), then reset all GPUs of an
+   NVLink group together (`sudo timeout 300 nvidia-smi -r -i A,B`); reboot if the reset fails.
+4. Check the BMC/iDRAC event log for PCIe/GPU events at the same timestamps (firmware-first error
+   handling may hide AER errors from Linux).
+5. Escalate with the bug report, Xid timeline and board serials (printed in the kernel log).

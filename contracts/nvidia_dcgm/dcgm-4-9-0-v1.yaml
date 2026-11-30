@@ -21,6 +21,9 @@ notes:
   DCGM_FI_DEV_GPU_THERMAL_THROTTLE_SECONDS_TOTAL, DCGM_FI_PROF_SM_UTIL_RATIO. They stay optional here;
   the XID last-code family is therefore not required.'
 - 'Observed label keys: gpu, UUID, pci_bus_id, device, modelName, hostname, DCGM_FI_SYSTEM_DRIVER_VERSION.'
+- With deploy/dcgm/inferenceops-counters-4.9.0.csv the exporter adds DCGM_EXP_XID_ERRORS_COUNT (gauge,
+  label window_size_in_ms) for every GPU, 0 when healthy. DCGM_EXP_XID_ERRORS_TOTAL stayed absent; DCGM_FI_DEV_XID_ERROR
+  stays blank (not exported) until the first XID after driver load.
 families:
 - metric_id: memory_used
   name: DCGM_FI_DEV_FB_USED_BYTES
@@ -324,6 +327,19 @@ families:
     operation: none
     allowed_across: none
   description: Total GPU framebuffer memory in bytes (collected by default since 4.9.0).
+- metric_id: xid_errors_window
+  name: DCGM_EXP_XID_ERRORS_COUNT
+  type: gauge
+  unit: error
+  measurement_point: device
+  population: xid_errors_in_exporter_window
+  scope: device
+  required: false
+  aggregation:
+    operation: none
+    allowed_across: none
+  description: 'XID errors observed during the exporter window (label window_size_in_ms, default 300000).
+    Opt-in: enabled by deploy/dcgm/inferenceops-counters-4.9.0.csv. Reports 0 when healthy.'
 capabilities:
 - id: vram_usage
   status: supported
@@ -359,9 +375,9 @@ capabilities:
   source: thermal_throttle
   limitation: Commented out upstream (opt-in custom counters CSV).
 - id: xid_error_count
-  status: unknown
-  source: xid_errors
-  limitation: DCGM_EXP_XID_ERRORS_TOTAL is opt-in (exporter collector).
+  status: supported
+  source: xid_errors_window
+  limitation: opt-in counters CSV; DCGM_EXP_XID_ERRORS_TOTAL was not exposed in the observed configuration
 - id: ecc_double_bit
   status: unknown
   source: ecc_dbe_volatile
