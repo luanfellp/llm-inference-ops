@@ -9,7 +9,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-DS = {"type": "prometheus", "uid": "prometheus"}
+DS = {"type": "prometheus", "uid": "${datasource}"}
+# First variable of every dashboard: lets an existing Grafana pick the InferenceOps Prometheus
+# instead of whatever datasource happens to have a fixed UID.
+DATASOURCE_VAR = {"name": "datasource", "label": "Prometheus", "type": "datasource",
+                  "query": "prometheus", "current": {}, "hide": 0, "refresh": 1,
+                  "regex": "", "options": []}
 OUT_DIR = Path(__file__).resolve().parents[3] / "monitoring" / "grafana" / "dashboards"
 NO_DATA = "No data (absent ≠ 0)"
 FILTER = ('environment=~"$environment",service_id=~"$service_id",'
@@ -264,6 +269,7 @@ DASHBOARDS = {
 
 
 def render_dashboards() -> dict[str, str]:
+    from inferenceops.render.dashboard_executive import executive_overview
     from inferenceops.render.dashboard_gpu import gpu_fleet
     from inferenceops.render.dashboard_host import host_operations
     from inferenceops.render.dashboard_vllm import vllm_detail
@@ -273,6 +279,17 @@ def render_dashboards() -> dict[str, str]:
         "host-operations.json": host_operations,
         "gpu-fleet.json": gpu_fleet,
         "engine-detail-vllm.json": vllm_detail,
+        "executive-overview.json": executive_overview,
+        "executive-overview-pt-br.json": lambda: executive_overview("pt-BR"),
     }
-    return {name: json.dumps(fn(), indent=2, ensure_ascii=False) + "\n"
+    return {name: json.dumps(_with_datasource_var(fn()), indent=2, ensure_ascii=False) + "\n"
             for name, fn in dashboards.items()}
+
+
+def _with_datasource_var(dashboard: dict) -> dict:
+    variables = dashboard.get("templating", {}).get("list", [])
+    # Boards that hide all their variables (presentation boards) hide the datasource too.
+    hidden = bool(variables) and all(v.get("hide") == 2 for v in variables)
+    ds_var = {**DATASOURCE_VAR, "hide": 2} if hidden else DATASOURCE_VAR
+    return {**dashboard, "templating": {**dashboard.get("templating", {}),
+                                        "list": [ds_var, *variables]}}

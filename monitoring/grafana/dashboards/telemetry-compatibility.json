@@ -17,12 +17,23 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
         "name": "environment",
         "label": "environment",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, environment)",
@@ -43,7 +54,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, service_id)",
@@ -64,7 +75,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, deployment_id)",
@@ -85,7 +96,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, engine_instance_id)",
@@ -106,7 +117,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, engine)",
@@ -127,7 +138,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, model_alias)",
@@ -148,7 +159,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, source_kind)",
@@ -184,7 +195,7 @@
       "description": "Expected (inventory) joined with up. NOT DISCOVERED = in inventory but Prometheus has no up series for it.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -196,7 +207,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "(inferenceops:target_expected{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"} * on(target_id) group_left() up{job=~\"inferenceops-.*\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}) or (inferenceops:target_expected{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"} * -1)",
           "legendFormat": "",
@@ -267,7 +278,7 @@
       "description": "Generated from contracts/<engine>/<profile>.yaml. Status is the contract declaration; current presence is checked by RequiredMetricMissing.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -279,7 +290,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:capability_status{engine=~\"$engine\",source_kind=\"$source_kind\"}",
           "legendFormat": "",
@@ -316,7 +327,7 @@
       "description": "Families kept by the allowlist and seen in the latest scrape.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -328,7 +339,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "count by (target_id, __name__) ({__name__=~\"llamacpp:.+\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"})",
           "legendFormat": "",
@@ -364,7 +375,7 @@
       "description": "scrape_duration_seconds per target.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -376,7 +387,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "scrape_duration_seconds{job=~\"inferenceops-.*\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{target_id}}",
@@ -406,7 +417,7 @@
       "description": "scrape_samples_post_metric_relabeling — cardinality watch.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -418,7 +429,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "scrape_samples_post_metric_relabeling{job=~\"inferenceops-.*\",environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{target_id}}",

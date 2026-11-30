@@ -107,6 +107,7 @@ def test_grafana_provisioned_dashboards():
 def test_every_dashboard_query_is_valid_promql():
     """Smoke: each panel expression (variables substituted) is accepted by Prometheus."""
     from inferenceops.render.dashboards import render_dashboards
+    from tests.dashboard_vars import substitute, unresolved
 
     def panels(nodes):
         for panel in nodes:
@@ -116,14 +117,8 @@ def test_every_dashboard_query_is_valid_promql():
     for name, content in render_dashboards().items():
         for p in panels(json.loads(content)["panels"]):
             for t in p.get("targets", []):
-                expr = t["expr"].replace('"$source_kind"', '"synthetic"')
-                expr = expr.replace('"$environment"', '"demo"')
-                expr = expr.replace('"$host_id"', '"demo-host"')
-                expr = expr.replace('"$gpu_uuid"', '".*"')
-                for var in ("service_id", "deployment_id", "engine_instance_id", "engine",
-                            "model_alias"):
-                    expr = expr.replace(f'"${var}"', '".*"')
-                assert "$" not in expr.replace("$value", ""), (name, expr)
+                expr = substitute(t["expr"])
+                assert not unresolved(expr), (name, expr)
                 query(expr)  # asserts status == success
 
 

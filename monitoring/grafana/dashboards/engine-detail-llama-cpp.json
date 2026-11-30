@@ -17,12 +17,23 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
         "name": "environment",
         "label": "environment",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, environment)",
@@ -43,7 +54,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, service_id)",
@@ -64,7 +75,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, deployment_id)",
@@ -85,7 +96,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, engine_instance_id)",
@@ -106,7 +117,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, engine)",
@@ -127,7 +138,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, model_alias)",
@@ -148,7 +159,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, source_kind)",
@@ -184,7 +195,7 @@
       "description": "1m is noisier and needs ≥2 samples in the window; 5m is the operational view.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -196,7 +207,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:output_tokens_per_second:rate1m{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} 1m",
@@ -207,7 +218,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:output_tokens_per_second:rate5m{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} 5m",
@@ -237,7 +248,7 @@
       "description": "Engine-defined window; reset on each /metrics read in current llama.cpp master [R02]. Shown raw — never rate()'d, not comparable to the counter-derived rate.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -249,7 +260,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "llamacpp:predicted_tokens_seconds{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -279,7 +290,7 @@
       "description": "rate of llamacpp:prompt_seconds_total and tokens_predicted_seconds_total. Diagnostic only.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -291,7 +302,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "rate(llamacpp:prompt_seconds_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}[5m])",
           "legendFormat": "{{engine_instance_id}} prompt",
@@ -302,7 +313,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "rate(llamacpp:tokens_predicted_seconds_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}[5m])",
           "legendFormat": "{{engine_instance_id}} generation",
@@ -332,7 +343,7 @@
       "description": "llamacpp:n_busy_slots_per_decode — engine-specific diagnostic.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -344,7 +355,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "llamacpp:n_busy_slots_per_decode{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -374,7 +385,7 @@
       "description": "Counters drop to 0 on process restart; rate() handles resets.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -386,7 +397,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "llamacpp:tokens_predicted_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} predicted",
@@ -397,7 +408,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "llamacpp:prompt_tokens_total{environment=~\"$environment\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine_instance_id=~\"$engine_instance_id\",engine=~\"$engine\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} prompt",

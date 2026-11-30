@@ -6,7 +6,8 @@ synthetic and native series are never mixed, and TTFT/ITL/TPOT are shown separat
 
 from __future__ import annotations
 
-DS = {"type": "prometheus", "uid": "prometheus"}
+from inferenceops.render.dashboards import DS
+
 NO_DATA = "No data (absent ≠ 0)"
 TOK_S = "suffix: tok/s"
 

@@ -19,12 +19,23 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
         "name": "environment",
         "label": "environment",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:gpu_expected, environment)",
@@ -45,7 +56,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:gpu_expected, host_id)",
@@ -66,7 +77,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:gpu_expected, gpu_uuid)",
@@ -87,7 +98,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:gpu_expected, source_kind)",
@@ -136,7 +147,7 @@
       "description": "Reporting = GPUs with a VRAM series now; expected = inventory (inferenceops:gpu_expected).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -148,7 +159,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "count(inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "reporting",
@@ -159,7 +170,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "count(inferenceops:gpu_expected{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "expected",
@@ -196,7 +207,7 @@
       "description": "Sum of used framebuffer bytes across selected GPUs (bytes are additive).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 4,
@@ -208,7 +219,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "sum(inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "used",
@@ -257,7 +268,7 @@
       "description": "Mean of per-GPU utilization ratios (coarse NVML metric).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -269,7 +280,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "avg(inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "util",
@@ -328,7 +339,7 @@
       "description": "Max GPU temperature across the selection.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -340,7 +351,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "max(inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "max",
@@ -397,7 +408,7 @@
       "description": "Sum of instantaneous board power across selected GPUs.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -409,7 +420,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "sum(inferenceops:gpu_power_watts{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"})",
           "legendFormat": "power",
@@ -458,7 +469,7 @@
       "description": "Count of GPUs whose last XID code is non-zero. No data = no GPU reports XID (or the family is absent); check GPUs reporting.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 20,
@@ -470,7 +481,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "count(inferenceops:gpu_xid_code{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"} > 0)",
           "legendFormat": "xid",
@@ -532,7 +543,7 @@
       "description": "used / (used + free). High VRAM is normal for engines that pre-allocate memory (e.g. vLLM); use KV-cache usage for saturation.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -544,7 +555,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_memory_used_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -604,7 +615,7 @@
       "description": "Coarse GPU utilization (fraction of time a kernel ran).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -616,7 +627,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -676,7 +687,7 @@
       "description": "GPU die temperature. Generic thresholds: 75 °C warn, 85 °C alert.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -688,7 +699,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -761,7 +772,7 @@
       "description": "inferenceops:gpu_utilization_ratio per GPU.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -773,7 +784,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_utilization_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -808,7 +819,7 @@
       "description": "SM active is opt-in upstream; both need DCP-capable datacenter GPUs. A better saturation signal than coarse utilization.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -820,7 +831,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_sm_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "SM · {{host_id}} · GPU {{gpu}}",
@@ -831,7 +842,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_tensor_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "tensor · {{host_id}} · GPU {{gpu}}",
@@ -866,7 +877,7 @@
       "description": "Used framebuffer bytes per GPU.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -878,7 +889,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_memory_used_bytes{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -912,7 +923,7 @@
       "description": "Fraction of cycles the device memory interface is busy. Decode-heavy LLM serving is usually memory-bandwidth bound.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -924,7 +935,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_dram_active_ratio{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -972,7 +983,7 @@
       "description": "Die and HBM temperature per GPU.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -984,7 +995,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "die · {{host_id}} · GPU {{gpu}}",
@@ -995,7 +1006,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_memory_temperature_celsius{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "mem · {{host_id}} · GPU {{gpu}}",
@@ -1051,7 +1062,7 @@
       "description": "Instantaneous gauge vs rate() of the energy counter (5m). A gap between them is expected (sampling); the counter survives scrape gaps.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -1063,7 +1074,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_power_watts{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "gauge · {{host_id}} · GPU {{gpu}}",
@@ -1074,7 +1085,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_energy_watts:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "energy rate · {{host_id}} · GPU {{gpu}}",
@@ -1108,7 +1119,7 @@
       "description": "Drops under thermal or power throttling.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -1120,7 +1131,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_sm_clock_hertz{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{host_id}} · GPU {{gpu}}",
@@ -1154,7 +1165,7 @@
       "description": "rate() of throttle-time counters: 0.2 = clocks reduced 20% of the time. Opt-in upstream; absent when the exporter does not enable them.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1166,7 +1177,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_thermal_throttle_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "thermal · {{host_id}} · GPU {{gpu}}",
@@ -1177,7 +1188,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_power_throttle_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "power · {{host_id}} · GPU {{gpu}}",
@@ -1244,7 +1255,7 @@
       "description": "Last XID code, row-remap failure and uncorrectable remaps in 1h. Absent fields are opt-in or not reported.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1256,7 +1267,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_xid_code{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "xid",
@@ -1268,7 +1279,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_row_remap_failed{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "remap_failed",
@@ -1280,7 +1291,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_row_remap_uncorrectable:increase1h{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "remap_uncorrectable_1h",
@@ -1334,7 +1345,7 @@
       "description": "From the inventory (inferenceops:gpu_binding): which engine instance uses which GPU, exclusive or shared.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -1346,7 +1357,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_binding{environment=~\"$environment\",host_id=~\"$host_id\",gpu_uuid=~\"$gpu_uuid\",source_kind=\"$source_kind\"}",
           "legendFormat": "",
@@ -1383,7 +1394,7 @@
       "description": "Alerts from monitoring/alerts/dcgm.yml with runbook links.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1395,7 +1406,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "ALERTS{alertstate=\"firing\",alertname=~\"Gpu.*|ExpectedGpuMissing\",environment=~\"$environment\"}",
           "legendFormat": "",

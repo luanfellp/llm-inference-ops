@@ -18,12 +18,23 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
         "name": "environment",
         "label": "environment",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, environment)",
@@ -44,7 +55,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, host_id)",
@@ -65,7 +76,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, service_id)",
@@ -86,7 +97,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, deployment_id)",
@@ -107,7 +118,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, engine_instance_id)",
@@ -128,7 +139,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, model_alias)",
@@ -149,7 +160,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{engine=\"vllm\"}, source_kind)",
@@ -185,7 +196,7 @@
       "description": "Prometheus up for vLLM targets. Telemetry state only; not serving availability.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -197,7 +208,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "up{job=~\"inferenceops-.*\",environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{target_id}}",
@@ -254,7 +265,7 @@
       "description": "Server-side Time to First Token p95. Absent when no requests completed in window.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 4,
@@ -266,7 +277,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_ttft_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -319,7 +330,7 @@
       "description": "Server-side Inter-Token Latency p95. Absent when no decode tokens occurred.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -331,7 +342,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_itl_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -384,7 +395,7 @@
       "description": "Per-request mean Time Per Output Token p95 (vLLM V1 histogram). Absent when idle.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -396,7 +407,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_tpot_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -449,7 +460,7 @@
       "description": "Allocated KV cache block ratio (0-1). Primary LLM memory saturation signal.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -461,7 +472,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_kv_cache_usage_ratio{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -516,7 +527,7 @@
       "description": "rate(prefix_cache_hits_total) / rate(prefix_cache_queries_total). Absent when idle.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 20,
@@ -528,7 +539,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_prefix_cache_hit_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -583,7 +594,7 @@
       "description": "From vllm:time_to_first_token_seconds_bucket (rate before quantile, per instance).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -595,7 +606,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_ttft_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p50",
@@ -606,7 +617,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_ttft_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p95",
@@ -617,7 +628,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_ttft_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p99",
@@ -649,7 +660,7 @@
       "description": "From vllm:inter_token_latency_seconds_bucket (token-to-token decode spacing).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -661,7 +672,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_itl_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p50",
@@ -672,7 +683,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_itl_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p95",
@@ -683,7 +694,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_itl_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p99",
@@ -715,7 +726,7 @@
       "description": "From vllm:request_time_per_output_token_seconds_bucket (per-request mean decode).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -727,7 +738,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_tpot_seconds:p50{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p50",
@@ -738,7 +749,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_tpot_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p95",
@@ -749,7 +760,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_tpot_seconds:p99{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} p99",
@@ -781,7 +792,7 @@
       "description": "rate(vllm:generation_tokens_total) [5m/1m] and rate(vllm:prompt_tokens_total) [5m].",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -793,7 +804,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_output_tokens_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} output 5m",
@@ -804,7 +815,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_output_tokens_per_second:rate1m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} output 1m",
@@ -815,7 +826,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_prompt_tokens_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} prompt 5m",
@@ -847,7 +858,7 @@
       "description": "KV block utilization (0-1) alongside token-level prefix cache hit ratio (0-1).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -859,7 +870,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_kv_cache_usage_ratio{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} KV cache",
@@ -870,7 +881,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_prefix_cache_hit_ratio:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} prefix hit rate",
@@ -904,7 +915,7 @@
       "description": "vllm:num_requests_running and vllm:num_requests_waiting per instance.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -916,7 +927,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_requests_running{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} running",
@@ -927,7 +938,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_requests_waiting{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} waiting",
@@ -959,7 +970,7 @@
       "description": "KV-cache induced request preemptions from vllm:num_preemptions_total.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 8,
@@ -971,7 +982,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_preemptions_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} rate/s",
@@ -982,7 +993,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_preemptions:increase15m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} increase 15m",
@@ -1014,7 +1025,7 @@
       "description": "rate(vllm:request_success_total[5m]) split by stop / length / abort.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -1026,7 +1037,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_request_success_per_second:rate5m{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} · {{finished_reason}}",
@@ -1058,7 +1069,7 @@
       "description": "Optional diagnostic histogram vllm:e2e_request_latency_seconds.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1070,7 +1081,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_e2e_latency_seconds:p95{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} e2e",
@@ -1102,7 +1113,7 @@
       "description": "Preserves upstream V1 engine index normalized from exported_engine.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -1114,7 +1125,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "vllm:num_requests_running{environment=~\"$environment\",host_id=~\"$host_id\",service_id=~\"$service_id\",deployment_id=~\"$deployment_id\",engine=\"vllm\",engine_instance_id=~\"$engine_instance_id\",model_alias=~\"$model_alias\",source_kind=\"$source_kind\"}",
           "legendFormat": "{{engine_instance_id}} core={{vllm_engine_index}}",
@@ -1146,7 +1157,7 @@
       "description": "Contract-declared capabilities for vLLM profiles (synthetic until live-validated).",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1158,7 +1169,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:capability_status{engine=\"vllm\"}",
           "legendFormat": "",

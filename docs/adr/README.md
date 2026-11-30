@@ -53,3 +53,15 @@ fica em `artifacts/` (ignorado). Perfis sintéticos continuam existindo para a d
 ### ADR-017 — `inspect-fixture` descobre a engine pelo id do perfil
 Ids de perfil são únicos em `contracts/*/`. O CLI procura o diretório do perfil quando `--engine` /
 `--exporter` não é informado e retorna erro legível (código 2) para perfil inexistente ou ambíguo.
+
+### ADR-018 — Prometheus standalone sem root (`monitoring.layout: bundle`)
+Quando não há stack de monitoramento alterável, ou quando portas das engines só respondem dentro do
+host, o Prometheus roda como usuário comum com `systemd --user` (`deploy/standalone/install.sh`).
+O render em modo `bundle` produz uma pasta autocontida (caminhos relativos, regras incluídas); o
+instalador valida com `promtool` antes de trocar e mantém a versão anterior para rollback. Sem
+Docker, sem root; exige `loginctl enable-linger` uma vez para sobreviver a reboot.
+
+### ADR-019 — Datasource dos dashboards por variável
+Os dashboards usavam o uid fixo `prometheus`. Num Grafana existente esse uid pode ser outro
+servidor, e os painéis mostrariam dados errados sem erro. Todos os dashboards agora têm a variável
+`datasource` (tipo prometheus) como primeira variável e todas as queries usam `${datasource}`.

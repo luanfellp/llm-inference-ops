@@ -17,12 +17,23 @@
   "templating": {
     "list": [
       {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "options": []
+      },
+      {
         "name": "environment",
         "label": "Environment",
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected, environment)",
@@ -40,7 +51,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{environment=\"$environment\"}, source_kind)",
@@ -58,7 +69,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "prometheus"
+          "uid": "${datasource}"
         },
         "query": {
           "query": "label_values(inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\"}, host_id)",
@@ -80,7 +91,7 @@
       "description": "Fraction of inventory targets with a successful scrape.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -92,7 +103,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "sum(up{job=~\"inferenceops-.*\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} and on(environment,source_kind,host_id,target_id) inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}) / count(inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"})",
           "legendFormat": "",
@@ -133,7 +144,7 @@
       "description": "Physical GPUs exposing a framebuffer reading.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 6,
@@ -145,7 +156,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "count(count by (gpu_uuid) (inferenceops:gpu_memory_used_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}))",
           "legendFormat": "",
@@ -186,7 +197,7 @@
       "description": "Maximum current GPU temperature for the selected host.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -198,7 +209,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "max(inferenceops:gpu_temperature_celsius{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"})",
           "legendFormat": "",
@@ -239,7 +250,7 @@
       "description": "Sum of measured board power for the selected host.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 18,
@@ -251,7 +262,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "sum(inferenceops:gpu_power_watts{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"})",
           "legendFormat": "",
@@ -292,7 +303,7 @@
       "description": "OK, failed or missing from Prometheus. This reflects collection health.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -304,7 +315,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "(inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} * on(environment,source_kind,host_id,target_id) group_left() up{job=~\"inferenceops-.*\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}) or (inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} * -1)",
           "legendFormat": "{{target_id}}",
@@ -380,7 +391,7 @@
       "description": "One cell per declared GPU. Missing means framebuffer data are absent.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -392,7 +403,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "(inferenceops:gpu_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} and on(environment,source_kind,host_id,gpu_uuid) (max by (environment,source_kind,host_id,gpu_uuid,gpu) (inferenceops:gpu_memory_used_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}) and on(environment,source_kind,host_id,gpu_uuid) inferenceops:gpu_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"})) or (inferenceops:gpu_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} * -1)",
           "legendFormat": "UUID {{gpu_uuid}}",
@@ -468,7 +479,7 @@
       "description": "Firing alerts for devices or targets on this host.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -480,7 +491,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "(ALERTS{alertstate=\"firing\",environment=\"$environment\",source_kind=\"$source_kind\"} and on(environment,source_kind,target_id) inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}) or ALERTS{alertstate=\"firing\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "",
@@ -533,7 +544,7 @@
       "description": "Engine activity normalized to a ratio.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -545,7 +556,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_utilization_ratio{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "GPU {{gpu}}",
@@ -590,7 +601,7 @@
       "description": "Used over used plus free framebuffer memory.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -602,7 +613,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_memory_used_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} / ((inferenceops:gpu_memory_used_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} + inferenceops:gpu_memory_free_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}) > 0)",
           "legendFormat": "GPU {{gpu}}",
@@ -647,7 +658,7 @@
       "description": "Current device temperature.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -659,7 +670,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_temperature_celsius{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "GPU {{gpu}}",
@@ -704,7 +715,7 @@
       "description": "Measured board power per device.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -716,7 +727,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_power_watts{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "GPU {{gpu}}",
@@ -761,7 +772,7 @@
       "description": "Last reported NVIDIA device error code. It can outlast the incident.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -773,7 +784,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_xid_code{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "GPU {{gpu}}",
@@ -830,7 +841,7 @@
       "description": "Model aliases mapped to physical GPUs by the inventory.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -842,7 +853,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:gpu_binding{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "",
@@ -895,7 +906,7 @@
       "description": "Output tokens per second.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -907,7 +918,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_output_tokens_per_second:rate5m{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -918,7 +929,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:output_tokens_per_second:rate5m{engine=\"llama_cpp\",environment=\"$environment\",source_kind=\"$source_kind\"} and on(environment,source_kind,engine_instance_id) inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -963,7 +974,7 @@
       "description": "Requests waiting per instance.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
@@ -975,7 +986,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_requests_waiting{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -986,7 +997,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:requests_waiting{engine=\"llama_cpp\",environment=\"$environment\",source_kind=\"$source_kind\"} and on(environment,source_kind,engine_instance_id) inferenceops:target_expected{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -1031,7 +1042,7 @@
       "description": "P95 for time to first token, interval between outputs and time per output token.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
@@ -1043,7 +1054,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_ttft_seconds:p95{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "TTFT {{engine_instance_id}}",
@@ -1054,7 +1065,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_itl_seconds:p95{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "ITL {{engine_instance_id}}",
@@ -1065,7 +1076,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_tpot_seconds:p95{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "TPOT {{engine_instance_id}}",
@@ -1110,7 +1121,7 @@
       "description": "Fraction of allocated cache blocks in use.",
       "datasource": {
         "type": "prometheus",
-        "uid": "prometheus"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "x": 16,
@@ -1122,7 +1133,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "expr": "inferenceops:vllm_kv_cache_usage_ratio{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}",
           "legendFormat": "{{engine_instance_id}}",
@@ -1179,7 +1190,7 @@
           "description": "Host CPU time outside idle mode.",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "gridPos": {
             "x": 0,
@@ -1191,7 +1202,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "prometheus"
+                "uid": "${datasource}"
               },
               "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}[5m]))",
               "legendFormat": "CPU",
@@ -1236,7 +1247,7 @@
           "description": "Total memory minus memory available for allocation.",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "gridPos": {
             "x": 12,
@@ -1248,7 +1259,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "prometheus"
+                "uid": "${datasource}"
               },
               "expr": "1 - node_memory_MemAvailable_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} / (node_memory_MemTotal_bytes{environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} > 0)",
               "legendFormat": "RAM",
@@ -1293,7 +1304,7 @@
           "description": "Usage per mounted persistent filesystem.",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "gridPos": {
             "x": 0,
@@ -1305,7 +1316,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "prometheus"
+                "uid": "${datasource}"
               },
               "expr": "1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs|ramfs\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} / (node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|ramfs\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"} > 0)",
               "legendFormat": "{{mountpoint}}",
@@ -1350,7 +1361,7 @@
           "description": "Receive and transmit per interface.",
           "datasource": {
             "type": "prometheus",
-            "uid": "prometheus"
+            "uid": "${datasource}"
           },
           "gridPos": {
             "x": 12,
@@ -1362,7 +1373,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "prometheus"
+                "uid": "${datasource}"
               },
               "expr": "rate(node_network_receive_bytes_total{device!=\"lo\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}[5m])",
               "legendFormat": "RX {{device}}",
@@ -1373,7 +1384,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "prometheus"
+                "uid": "${datasource}"
               },
               "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\",environment=\"$environment\",source_kind=\"$source_kind\",host_id=\"$host_id\"}[5m])",
               "legendFormat": "TX {{device}}",
