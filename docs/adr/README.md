@@ -110,3 +110,20 @@ a alguém, e o gasto com a OpenAI precisa avisar antes de acabar o dinheiro.
 - Alertas: 80% do orçamento (warning), 100% (critical), projeção linear acima do orçamento por 6 h
   (warning, só após 10% do mês) e falha de leitura por 30 min (warning, "alertas cegos" — nunca
   gasto zero). Custos da OpenAI são consolidados por dia: aviso antecipado, não trava de gasto.
+
+### ADR-023 — Custo da inferência local comparado ao preço efetivo da OpenAI
+Decisão do mantenedor (2026-12-01): mostrar quanto custa 1 milhão de tokens servidos localmente e
+compará-lo com o que a organização paga de fato na OpenAI. Regras para não inventar números:
+- **Custo local = medido × declarado.** Energia vem da potência das GPUs (DCGM,
+  `inferenceops:gpu_power_watts`, `source_kind="native"`), integrada minuto a minuto. Tarifa por
+  kWh (`LOCAL_ENERGY_PRICE_PER_KWH`), sobrecarga do resto do servidor e refrigeração
+  (`LOCAL_ENERGY_OVERHEAD`, padrão 1 = só placas) e custo fixo mensal (`LOCAL_FIXED_MONTHLY_COST`,
+  amortização + hospedagem) são declarados pelo operador. Sem declaração, não há custo local.
+- O custo fixo é rateado pelo **tempo coberto pela telemetria**, e os tokens (entrada + saída dos
+  contadores nativos) são do mesmo tempo, para a razão ser coerente. A cobertura é exibida.
+- **OpenAI = preço efetivo pago**, não tabela de preços: custo das chaves (sem itens sem chave) ÷
+  tokens de completions, ambos da API de administração, no mesmo período.
+- Moedas diferentes não são comparadas (sem câmbio inventado). A comparação é de custo, não de
+  qualidade: modelos diferentes não são equivalentes.
+- Ociosidade conta: GPUs ligadas sem tráfego encarecem o milhão de tokens local, e isso é
+  intencional — é o custo real de manter a capacidade.

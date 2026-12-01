@@ -44,6 +44,10 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
 | `OPENAI_ADMIN_KEY` | Optional. OpenAI **Admin** API key for the OpenAI page (usage and costs per API key). Without it the page says "not configured" |
 | `OPENAI_MONTHLY_BUDGET` | Optional. Monthly OpenAI budget (number). Enables the budget card and the `/api/metrics` export for budget alerts (ADR-022) |
 | `OPENAI_BUDGET_CURRENCY` | Optional, default `usd`. ISO-4217 currency of the budget |
+| `LOCAL_ENERGY_PRICE_PER_KWH` | Optional. Energy tariff per kWh for the Costs page (ADR-023) |
+| `LOCAL_ENERGY_OVERHEAD` | Optional, default `1` (GPU boards only). Multiplier for CPU, cooling and PSU losses, e.g. `1.4` |
+| `LOCAL_FIXED_MONTHLY_COST` | Optional. Hardware amortization + hosting per month, prorated to the covered time |
+| `LOCAL_COST_CURRENCY` | Optional, default `usd`. Must match the OpenAI currency to be compared |
 
 Generate the password hash: `printf '%s' 'your-password' | sha256sum`.
 
