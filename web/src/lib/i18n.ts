@@ -97,6 +97,11 @@ const pt = {
   bgTitle: "Orçamento mensal da OpenAI", bgOf: "de", bgUsed: "usado", bgProjected: "Projeção para o fim do mês",
   bgProjectionLater: "Projeção disponível após 10% do mês", bgResets: "Mês (UTC) termina em",
   bgNotConfigured: "Sem orçamento mensal: defina OPENAI_MONTHLY_BUDGET no console para receber alertas de saldo.",
+  oaPerDay: "por dia em média", oaAvg: "média", oaLoadingPeriod: "Carregando o período selecionado…",
+  oaCacheShare: "da entrada veio do cache", oaOutRatio: "token de saída para cada {n} de entrada",
+  oaPeriodLabel: "Período", oaDayUtc: "dias em UTC", oaPartial: "dia em andamento", oaTokensInOut: "Tokens entrada / saída",
+  bgToday: "hoje", bgDayOf: "dia {d} de {n}", bgAlertAt: "alerta 80%",
+  bgLatest: "Custos consolidados até", bgNoneYet: "Nenhum custo deste mês consolidado ainda: a OpenAI fecha cada dia com algumas horas de atraso.",
   bgOver: "Orçamento estourado", bgNear: "Perto do limite", bgOnTrack: "Dentro do orçamento", bgWillExceed: "No ritmo atual, vai estourar",
 };
 const en: typeof pt = {
@@ -195,6 +200,11 @@ const en: typeof pt = {
   bgTitle: "OpenAI monthly budget", bgOf: "of", bgUsed: "used", bgProjected: "Projected end of month",
   bgProjectionLater: "Projection available after 10% of the month", bgResets: "Month (UTC) ends on",
   bgNotConfigured: "No monthly budget: set OPENAI_MONTHLY_BUDGET in the console to get budget alerts.",
+  oaPerDay: "per day on average", oaAvg: "average", oaLoadingPeriod: "Loading the selected period…",
+  oaCacheShare: "of input came from cache", oaOutRatio: "output token for every {n} input",
+  oaPeriodLabel: "Period", oaDayUtc: "days in UTC", oaPartial: "day in progress", oaTokensInOut: "Tokens in / out",
+  bgToday: "today", bgDayOf: "day {d} of {n}", bgAlertAt: "alert 80%",
+  bgLatest: "Costs consolidated through", bgNoneYet: "No cost consolidated for this month yet: OpenAI closes each day a few hours late.",
   bgOver: "Budget exceeded", bgNear: "Close to the limit", bgOnTrack: "Within budget", bgWillExceed: "At the current pace it will be exceeded",
 };
 

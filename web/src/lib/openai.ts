@@ -205,7 +205,8 @@ export function monthBounds(nowS: number): { start: number; end: number } {
 export type MonthSpend =
   | { state: "not_configured" }
   | { state: "error"; message: string }
-  | { state: "ok"; start: number; end: number; spend: Money };
+  /** latestDay: start (UTC s) of the last daily bucket with any cost; null when none yet this month. */
+  | { state: "ok"; start: number; end: number; spend: Money; latestDay: number | null };
 
 export async function fetchMonthSpend(cfg: OpenAiConfig | null, nowS: number, fetchImpl: Fetch = fetch): Promise<MonthSpend> {
   if (!cfg) return { state: "not_configured" };
@@ -214,8 +215,12 @@ export async function fetchMonthSpend(cfg: OpenAiConfig | null, nowS: number, fe
     const buckets = await all<Bucket<CostResult>>(cfg, "/v1/organization/costs",
       [["start_time", String(start)], ["end_time", String(nowS)], ["bucket_width", "1d"], ["limit", "31"]], fetchImpl, "page");
     let spend: Money = {};
-    for (const b of buckets) for (const r of b.results) spend = add(spend, r.amount.currency.toLowerCase(), r.amount.value);
-    return { state: "ok", start, end, spend };
+    let latestDay: number | null = null;
+    for (const b of buckets) {
+      for (const r of b.results) spend = add(spend, r.amount.currency.toLowerCase(), r.amount.value);
+      if (b.results.length && (latestDay === null || b.start_time > latestDay)) latestDay = b.start_time;
+    }
+    return { state: "ok", start, end, spend, latestDay };
   } catch (err) {
     return { state: "error", message: err instanceof OpenAiError ? err.message : "openai costs failed" };
   }

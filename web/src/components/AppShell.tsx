@@ -64,8 +64,9 @@ export function useApp(): AppState {
 
 const WINDOWS = ["1h", "6h", "24h"] as const;
 
-export function TopBar({ title, subtitle, link, age, showWindow = true }: {
+export function TopBar({ title, subtitle, link, age, showWindow = true, controls }: {
   title: string; subtitle: string; link?: LinkState; age?: number | null; showWindow?: boolean;
+  controls?: ReactNode; // page-specific controls, placed before locale/theme
 }) {
   const { t, locale, setLocale, theme, setTheme, window, setWindow } = useApp();
   const path = usePathname();
@@ -109,6 +110,7 @@ export function TopBar({ title, subtitle, link, age, showWindow = true }: {
               ))}
             </div>
           )}
+          {controls}
           <button type="button" className="card px-3 py-1.5 text-sm font-semibold"
             onClick={() => setLocale(locale === "pt-BR" ? "en" : "pt-BR")}>{locale === "pt-BR" ? "EN" : "PT"}</button>
           <button type="button" className="card px-3 py-1.5 text-sm" aria-label="theme"
