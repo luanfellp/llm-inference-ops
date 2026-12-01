@@ -72,7 +72,7 @@ export function TopBar({ title, subtitle, link, age, showWindow = true }: {
   const live = link === "live" && age !== null && age !== undefined && age < 60;
   const color = live ? "var(--ok)" : link === "connecting" ? "var(--ink-2)" : "var(--warn)";
   const status = link === "connecting" ? t.connecting : live ? t.live : t.stale;
-  const nav = [{ href: "/", label: t.navOverview }, { href: "/engines", label: t.navEngines }, { href: "/gpus", label: t.navGpus }, { href: "/openai", label: t.navOpenai }, { href: "/costs", label: t.navCosts }, { href: "/slo", label: t.navSlo }];
+  const nav = [{ href: "/", label: t.navOverview }, { href: "/engines", label: t.navEngines }, { href: "/gpus", label: t.navGpus }, { href: "/openai", label: t.navOpenai }, { href: "/costs", label: t.navCosts }, { href: "/slo", label: t.navSlo }, { href: "/benchmarks", label: t.navBench }];
   return (
     <header className="mb-6">
       <nav aria-label="InferenceOps" className="flex flex-wrap items-center gap-1 mb-5">

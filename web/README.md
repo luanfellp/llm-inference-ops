@@ -48,6 +48,7 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
 | `LOCAL_ENERGY_OVERHEAD` | Optional, default `1` (GPU boards only). Multiplier for CPU, cooling and PSU losses, e.g. `1.4` |
 | `LOCAL_FIXED_MONTHLY_COST` | Optional. Hardware amortization + hosting per month, prorated to the covered time |
 | `LOCAL_COST_CURRENCY` | Optional, default `usd`. Must match the OpenAI currency to be compared |
+| `BENCHMARK_RESULTS_DIR` | Optional. Directory with `BenchmarkRun` JSON files from `inferenceops bench import` (ADR-025). Without it the Benchmarks page says "not configured" |
 
 Generate the password hash: `printf '%s' 'your-password' | sha256sum`.
 
@@ -71,5 +72,5 @@ npm run build && PROMETHEUS_URL=http://127.0.0.1:19090 CONSOLE_USERNAME=me CONSO
 - [ ] Telemetry & compatibility matrix (capabilities per profile, scrape freshness)
 - [x] GPU history charts (VRAM, utilization, temperature, power per GPU, XID timeline; 1h to 7d)
 - [ ] Host operations (node exporter)
-- [ ] Benchmark/experiment reports
+- [x] Benchmark/experiment reports (AIPerf import, capacity bracket, run comparison)
 - [x] Deployment on the monitoring host (standalone Node, non-root, like `deploy/standalone`)

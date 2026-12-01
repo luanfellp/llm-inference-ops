@@ -163,3 +163,13 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - [x] Página SLO no console
 - [x] Ambiente real: 2 sondas (vLLM e llama.cpp) a cada 5 min, `--once` com sucesso
 - [ ] Revisar objetivos (2 s vLLM, 5 s llama.cpp) após o período de baseline (PILOT-01)
+
+### BENCH-01 / CAPACITY-01 — Benchmarks no console e capacidade · **em andamento**
+- [x] Formato do export AIPerf 0.14.0 (schema 1.7) verificado; `error_summary` pelo código-fonte
+- [x] `BenchmarkRun` (pydantic) + JSON Schema em `config/schemas/` com checagem no `make test`
+- [x] `inferenceops bench import`: sanitização que falha fechada, idempotente, avisos de população e cache
+- [x] Console: `/benchmarks` com curva, capacidade em faixa (sem interpolação) e comparação
+- [x] Ambiente real: sweep de 30/11 importado (vLLM e llama.cpp, 1 GPU cada); com os objetivos da sonda
+  (2 s / 5 s) ambos atendem até c=16 — limite não encontrado; p95 com 32–64 amostras (baixa confiança)
+- [ ] Nova rodada com ≥ 100 requisições por nível, semente diferente por nível e níveis mais finos
+- [ ] `bench run` com orçamento/interrupção; KV/VRAM por ponto; capacidade no Prometheus (opcional)
