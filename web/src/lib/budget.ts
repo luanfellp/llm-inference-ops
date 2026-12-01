@@ -20,7 +20,11 @@ export type BudgetView =
   | { state: "not_configured" }
   | { state: "invalid"; message: string }
   | { state: "error"; message: string }
-  | { state: "ok"; budget: Budget; spent: number; usedRatio: number; projected: number | null; start: number; end: number };
+  | {
+      state: "ok"; budget: Budget; spent: number; usedRatio: number; projected: number | null; start: number; end: number;
+      elapsed: number; // fraction of the UTC month already gone, 0..1 (pace reference for the bar)
+      latestDay: number | null; // last day OpenAI has consolidated costs for (UTC s)
+    };
 
 /** Linear projection only once 10% of the month has elapsed (earlier it is mostly noise). */
 export function budgetView(spend: MonthSpend, budget: Budget | null, nowS: number): BudgetView {
@@ -28,9 +32,10 @@ export function budgetView(spend: MonthSpend, budget: Budget | null, nowS: numbe
   if (spend.state === "not_configured") return { state: "not_configured" };
   if (spend.state === "error") return { state: "error", message: spend.message };
   const spent = spend.spend[budget.currency] ?? 0;
-  const elapsed = (nowS - spend.start) / (spend.end - spend.start);
+  const elapsed = Math.min(1, Math.max(0, (nowS - spend.start) / (spend.end - spend.start)));
   return { state: "ok", budget, spent, usedRatio: spent / budget.amount,
-    projected: elapsed >= 0.1 ? spent / elapsed : null, start: spend.start, end: spend.end };
+    projected: elapsed >= 0.1 ? spent / elapsed : null, start: spend.start, end: spend.end,
+    elapsed, latestDay: spend.latestDay };
 }
 
 export async function currentBudgetView(nowMs: number = Date.now()): Promise<BudgetView> {

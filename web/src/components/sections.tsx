@@ -14,6 +14,11 @@ const TONE: Record<Tone, string> = {
   brand: "var(--brand)", ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", neutral: "var(--ink)",
 };
 
+/** Big mono figure that never overflows its card: capped by the container width per glyph (mono ≈ 0.6em). */
+export function fitFont(value: string, max = "clamp(2.2rem, 1.4rem + 2.4vw, 3.6rem)"): string {
+  return `min(${max}, calc(100cqi / ${(Math.max(4, value.length) * 0.62).toFixed(2)}))`;
+}
+
 export function Kpi({ label, hint, value, unit, tone = "neutral", sub, delay = 0 }: {
   label: string; hint: string; value: string; unit?: string; tone?: Tone; sub?: string; delay?: number;
 }) {
@@ -22,10 +27,12 @@ export function Kpi({ label, hint, value, unit, tone = "neutral", sub, delay = 0
     <section className={`card rise p-5 flex flex-col justify-between min-h-[150px] ${absent ? "absent" : ""}`}
       style={{ animationDelay: `${delay}ms` }} title={hint}>
       <h2 className="label">{label}</h2>
-      <p className="num font-semibold leading-none mt-4" style={{ color: absent ? "var(--absent)" : TONE[tone], fontSize: "clamp(2.2rem, 1.4rem + 2.4vw, 3.6rem)" }}>
-        {value}
-        {unit && !absent && <span className="text-base font-medium ml-2" style={{ color: "var(--ink-2)" }}>{unit}</span>}
-      </p>
+      <div style={{ containerType: "inline-size" }}>
+        <p className="num font-semibold leading-none mt-4 whitespace-nowrap" style={{ color: absent ? "var(--absent)" : TONE[tone], fontSize: fitFont(value) }}>
+          {value}
+          {unit && !absent && <span className="text-base font-medium ml-2" style={{ color: "var(--ink-2)" }}>{unit}</span>}
+        </p>
+      </div>
       <p className="text-sm mt-3" style={{ color: "var(--ink-2)" }}>{sub ?? hint}</p>
     </section>
   );

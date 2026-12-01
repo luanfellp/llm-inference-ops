@@ -105,17 +105,24 @@ describe("monthly budget", () => {
     const now = Date.UTC(2026, 1, 15, 12) / 1000;
     const { fetchImpl, calls } = api({
       "/v1/organization/costs": [page([
-        { object: "bucket", start_time: 0, end_time: 0, results: [{ amount: { value: 10.5, currency: "USD" }, api_key_id: null, project_id: null, line_item: null }] },
-        { object: "bucket", start_time: 0, end_time: 0, results: [{ amount: { value: 2, currency: "usd" }, api_key_id: null, project_id: null, line_item: null }] },
+        { object: "bucket", start_time: 10, end_time: 20, results: [{ amount: { value: 10.5, currency: "USD" }, api_key_id: null, project_id: null, line_item: null }] },
+        { object: "bucket", start_time: 20, end_time: 30, results: [{ amount: { value: 2, currency: "usd" }, api_key_id: null, project_id: null, line_item: null }] },
+        { object: "bucket", start_time: 30, end_time: 40, results: [] },
       ])],
     });
     const r = await fetchMonthSpend(cfg, now, fetchImpl);
-    expect(r).toEqual({ state: "ok", start: Date.UTC(2026, 1, 1) / 1000, end: Date.UTC(2026, 2, 1) / 1000, spend: { usd: 12.5 } });
+    expect(r).toEqual({ state: "ok", start: Date.UTC(2026, 1, 1) / 1000, end: Date.UTC(2026, 2, 1) / 1000, spend: { usd: 12.5 }, latestDay: 20 });
     expect(new URL(calls[0]).searchParams.get("start_time")).toBe(String(Date.UTC(2026, 1, 1) / 1000));
   });
 
+  it("reports no consolidated day when the month has no costs yet", async () => {
+    const now = Date.UTC(2026, 11, 1, 13) / 1000;
+    const { fetchImpl } = api({ "/v1/organization/costs": [page([{ object: "bucket", start_time: 0, end_time: 0, results: [] }])] });
+    expect(await fetchMonthSpend(cfg, now, fetchImpl)).toMatchObject({ state: "ok", spend: {}, latestDay: null });
+  });
+
   it("exports spend and budget, and never invents spend after a failed read", () => {
-    const ok = renderOpenAiMetrics({ state: "ok", start: 100, end: 200, spend: {} }, { amount: 500, currency: "usd" }, 150);
+    const ok = renderOpenAiMetrics({ state: "ok", start: 100, end: 200, spend: {}, latestDay: null }, { amount: 500, currency: "usd" }, 150);
     expect(ok).toContain('inferenceops_openai_month_spend{currency="usd"} 0');
     expect(ok).toContain('inferenceops_openai_month_budget{currency="usd"} 500');
     expect(ok).toContain("inferenceops_openai_costs_up 1");
