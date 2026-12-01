@@ -238,6 +238,11 @@ def _gpu_inventory_rules(inv: Inventory, exporter: GpuExporter) -> list[dict]:
          "labels": {**labels, "gpu_uuid": uuid}}
         for uuid in exporter.expected_gpus
     ]
+    rules.extend(
+        {"record": "inferenceops:gpu_unmanaged_usage", "expr": "vector(1)",
+         "labels": {**labels, "gpu_uuid": u.gpu_uuid, "owner": u.owner}}
+        for u in exporter.unmanaged_usage
+    )
     for suffix in ("temperature_celsius", "memory_pressure_ratio"):
         value = getattr(exporter.alerting, suffix)
         if value is not None:

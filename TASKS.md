@@ -173,3 +173,13 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
   (2 s / 5 s) ambos atendem até c=16 — limite não encontrado; p95 com 32–64 amostras (baixa confiança)
 - [ ] Nova rodada com ≥ 100 requisições por nível, semente diferente por nível e níveis mais finos
 - [ ] `bench run` com orçamento/interrupção; KV/VRAM por ponto; capacidade no Prometheus (opcional)
+
+### GPU-02 — Mapa de alocação de GPU · **em andamento (verificada no ambiente real)**
+- [x] `unmanaged_usage` no exportador de GPU (validação: UUID esperado, sem duplicata, não pode estar
+  ligado a um alvo) e regra gerada `inferenceops:gpu_unmanaged_usage`
+- [x] Alerta `GpuMemoryWithoutBinding` (> 1 GiB sem declaração por 15 min, só nativo) com teste promtool
+- [x] Console: "Alocação agora" na página GPUs (estado por GPU, serviço, `up`, KV, fila; GPUs livres)
+- [x] Ambiente real (2026-12-01): 8 GPUs classificadas (1 livre, 5 alocadas, 2 com uso declarado);
+  alerta carregado e inativo; vLLM de teste numa GPU livre passou a ser monitorado com sonda própria
+- [ ] Mostrar a capacidade livre também na Visão geral; histórico de alocação (opcional)
+
