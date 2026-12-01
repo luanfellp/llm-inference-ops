@@ -1,0 +1,120 @@
+# promtool unit tests for the probe SLO (PROBE-01, ADR-024). Self-contained.
+# One attempt every 5 minutes = +0.2 per 1-minute scrape on the SLO counters.
+rule_files:
+- ../../monitoring/rules/probe.yml
+- ../../monitoring/alerts/probe.yml
+evaluation_interval: 1m
+tests:
+- name: healthy probe, then every attempt fails (fast burn) and 3 consecutive failures
+  interval: 1m
+  input_series:
+  - series: inferenceops_probe_slo_events_total{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",outcome="good"}
+    values: 0+0.2x360 72x120
+  - series: inferenceops_probe_slo_events_total{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",outcome="bad"}
+    values: 0x360 0+0.2x120
+  - series: inferenceops_probe_slo_target_ratio{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 0.99x480
+  - series: inferenceops_probe_consecutive_failures{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 0x370 1x5 2x5 3x100
+  - series: inferenceops_probe_interval_seconds{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 300x480
+  - series: inferenceops_probe_last_run_timestamp_seconds{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 0+60x480
+  promql_expr_test:
+  - expr: inferenceops:probe_error_budget_remaining_ratio
+    eval_time: 5h
+    exp_samples:
+    - labels: 'inferenceops:probe_error_budget_remaining_ratio{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short"}'
+      value: 1
+  - expr: inferenceops:probe_sli_good_ratio:1h
+    eval_time: 7h
+    exp_samples:
+    - labels: 'inferenceops:probe_sli_good_ratio:1h{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short"}'
+      value: 0
+  alert_rule_test:
+  - eval_time: 5h
+    alertname: ProbeErrorBudgetBurn
+    exp_alerts: []
+  - eval_time: 5h
+    alertname: ProbeFailure
+    exp_alerts: []
+  - eval_time: 7h
+    alertname: ProbeErrorBudgetBurn
+    exp_alerts:
+    - exp_labels: {environment: demo, probe_id: p1, model_alias: m, engine: vllm, workload: chat-short, severity: critical}
+      exp_annotations:
+        summary: Probe p1 (m) is burning its error budget over 6x too fast
+        description: >-
+          Over 6h and 1h, failed or slow attempts exceed 6x the rate allowed by the SLO target; at
+          this pace the 7-day budget runs out in about a day. Requires at least 30 attempts in 6h.
+        runbook_url: docs/runbooks/probe-slo.md
+  - eval_time: 7h
+    alertname: ProbeFailure
+    exp_alerts:
+    - exp_labels: {environment: demo, probe_id: p1, model_alias: m, engine: vllm, workload: chat-short, severity: warning}
+      exp_annotations:
+        summary: "Probe p1 (m): 3 consecutive failed attempts"
+        description: >-
+          The client-side probe could not complete its request three times in a row. Check the
+          probe result breakdown (http_error, timeout, stream_interrupted…) in the console SLO page
+          and the engine status. Affects the probe population only.
+        runbook_url: docs/runbooks/probe-slo.md
+  - eval_time: 7h
+    alertname: ProbeStale
+    exp_alerts: []
+
+- name: slow first content with enough samples
+  interval: 1m
+  input_series:
+  # every attempt succeeds but its first content takes ~3 s; objective is 2 s
+  - series: inferenceops_probe_first_content_seconds_bucket{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",result="success",le="1"}
+    values: 0x120
+  - series: inferenceops_probe_first_content_seconds_bucket{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",result="success",le="2"}
+    values: 0x120
+  - series: inferenceops_probe_first_content_seconds_bucket{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",result="success",le="5"}
+    values: 0+0.2x120
+  - series: inferenceops_probe_first_content_seconds_bucket{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",result="success",le="+Inf"}
+    values: 0+0.2x120
+  - series: inferenceops_probe_first_content_seconds_count{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe",result="success"}
+    values: 0+0.2x120
+  - series: inferenceops_probe_first_content_objective_seconds{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 2x120
+  alert_rule_test:
+  - eval_time: 30m  # fewer than 10 samples in the hour
+    alertname: FirstContentDegraded
+    exp_alerts: []
+  - eval_time: 90m
+    alertname: FirstContentDegraded
+    exp_alerts:
+    - exp_labels: {environment: demo, probe_id: p1, model_alias: m, engine: vllm, workload: chat-short, severity: warning}
+      exp_annotations:
+        summary: "Probe p1 (m): first-content p95 above the objective"
+        description: >-
+          Client time to first visible content (p95 over 1h, successful attempts only) exceeds the
+          declared objective, with at least 10 samples. Correlate with queue and TTFT on the
+          engine page before assuming a cause.
+        runbook_url: docs/runbooks/probe-slo.md
+
+- name: a configured probe that never runs is stale, not healthy
+  interval: 1m
+  input_series:
+  - series: inferenceops_probe_interval_seconds{environment="demo",probe_id="p1",model_alias="m",engine="vllm",workload="chat-short",probed_target_id="t1",job="inferenceops-probe-runner",target_id="probe-runner",source_kind="probe",target_kind="probe"}
+    values: 300x60
+  promql_expr_test:
+  - expr: inferenceops:probe_sli_good_ratio:1h
+    eval_time: 40m
+    exp_samples: []
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: ProbeStale
+    exp_alerts: []
+  - eval_time: 20m
+    alertname: ProbeStale
+    exp_alerts:
+    - exp_labels: {environment: demo, probe_id: p1, model_alias: m, engine: vllm, workload: chat-short, severity: warning}
+      exp_annotations:
+        summary: Probe p1 has not run for over 3 intervals
+        description: >-
+          The runner is scraped but this probe is not attempting requests: the SLO has no new
+          measurements. This is a measurement problem, not a success.
+        runbook_url: docs/runbooks/probe-slo.md

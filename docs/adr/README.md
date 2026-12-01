@@ -127,3 +127,26 @@ compará-lo com o que a organização paga de fato na OpenAI. Regras para não i
   qualidade: modelos diferentes não são equivalentes.
 - Ociosidade conta: GPUs ligadas sem tráfego encarecem o milhão de tokens local, e isso é
   intencional — é o custo real de manter a capacidade.
+
+### ADR-024 — Sonda de cliente (PROBE-01) e SLO de primeiro conteúdo
+Decisão do mantenedor (2026-12-01): medir a experiência pelo lado do cliente e transformá-la em SLO
+com orçamento de erro e alertas de queima, seguindo §12 e §15 da especificação.
+- **Runner só com biblioteca padrão** (`src/inferenceops/probe/runner.py`): um arquivo, roda com o
+  `python3` do host em `systemd --user`, sem pip nem root. A config é validada pelo pydantic no
+  `render` e entregue como JSON (`probe/probe.json`).
+- **Falha fechada**: `active_probes.enabled` exige `safety.allow_inference_requests`, alvo cadastrado,
+  host permitido e limites (intervalo ≥ 1 min, saída ≤ 128 tokens, timeout total < intervalo).
+  Concorrência 1, sem retry, sem recuperar atraso em rajada.
+- **Workload público e artificial** (`chat-short`), sem texto de produção. Nenhum prompt, resposta
+  ou ID de requisição em labels ou logs; o journal registra só resultado e tempos.
+- **Fronteiras**: primeiro conteúdo = primeiro delta de texto visível não vazio da escolha 0 (papel,
+  usage, keepalive, raciocínio e tool calls não contam). Sucesso exige `[DONE]`; EOF antes disso é
+  `stream_interrupted`. Resultados: success, http_error, timeout, connection_error,
+  stream_interrupted, stream_error, invalid_protocol, no_content.
+- **SLI na mesma requisição**: "good" = sucesso **e** primeiro conteúdo ≤ objetivo declarado; o
+  runner conta good/bad por tentativa (nunca combinando percentis). Histograma de primeiro conteúdo
+  só recebe tentativas que produziram conteúdo.
+- **SLO de 7 dias** com meta declarada por sonda (padrão 99%). Alertas: falhas seguidas (≥ 3),
+  p95 de primeiro conteúdo acima do objetivo (≥ 10 amostras/h), queima > 6× em 6 h e 1 h (≥ 30
+  tentativas), orçamento esgotado (≥ 100 tentativas) e sonda parada (> 3 intervalos).
+- Os objetivos iniciais são propostas a revisar no PILOT-01. A sonda mede só a própria população.

@@ -67,7 +67,7 @@ def test_router_with_autoload_rejected(demo_data):
     _invalid(demo_data, "autoload")
 
 
-def test_probes_cannot_be_enabled_in_p0(demo_data):
+def test_probes_enabled_without_probes_rejected(demo_data):
     demo_data["active_probes"]["enabled"] = True
     _invalid(demo_data, "active_probes")
 

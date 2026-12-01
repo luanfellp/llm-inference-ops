@@ -99,7 +99,7 @@ Estados: não iniciada · em andamento · bloqueada · concluída (= verificada,
 - Falta: observar llama.cpp e vLLM sob carga real, autenticação no Prometheus (web.yml),
   Alertmanager/roteamento, coletar XID pelo exporter (CSV customizado), baseline (PILOT-01).
 
-PROBE-01 e PILOT-01 seguem pendentes.
+PILOT-01 segue pendente. PROBE-01: ver seção própria abaixo.
 A coleta nativa é uma etapa separada da validação sintética.
 
 P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — **não iniciadas**.
@@ -152,3 +152,12 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - [x] Preço efetivo da OpenAI (custo das chaves ÷ tokens de completions) no mesmo período
 - [x] Página Custos e `/api/costs` (1, 7, 30 dias), sem comparar moedas diferentes
 - [ ] Tarifa de energia e custo fixo declarados no ambiente real
+
+### PROBE-01 — Sonda de cliente e SLO · **em andamento (verificada em stub e no ambiente real)**
+- [x] Runner só com stdlib: SSE incremental, fronteiras de tempo, 8 resultados, sem corpo em log
+- [x] Config validada e falha fechada (`safety.allow_inference_requests`, limites, alvo cadastrado)
+- [x] Testes com stub SSE local (fragmentação, keepalive, raciocínio, stream quebrado, timeout)
+- [x] Regras de SLO (7 d), burn rate, alertas e testes promtool
+- [x] Página SLO no console
+- [x] Ambiente real: 2 sondas (vLLM e llama.cpp) a cada 5 min, `--once` com sucesso
+- [ ] Revisar objetivos (2 s vLLM, 5 s llama.cpp) após o período de baseline (PILOT-01)

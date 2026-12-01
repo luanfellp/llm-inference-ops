@@ -107,6 +107,15 @@ The **Costs** page compares the cost of 1M tokens served locally (measured GPU e
 tariff and overhead, plus a declared fixed monthly cost) with the effective price the organization
 pays OpenAI (key-attributed cost / completion tokens from the Admin API) over the same days (ADR-023).
 
+## Client probe and SLO
+
+An opt-in, standard-library probe runner ([deploy/probe/](deploy/probe/README.md)) sends one bounded,
+artificial streaming request per model and interval and measures first visible content, duration
+and result from the client side (`source_kind="probe"`). A good event is a success whose first
+content meets the declared objective, judged on the same request; the console **SLO** page and the
+alerts track a 7-day SLO, error budget and burn rate ([runbook](docs/runbooks/probe-slo.md)). It
+measures the probe's own population, not all users (ADR-024).
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host
