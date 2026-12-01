@@ -146,3 +146,9 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - [x] Card de orçamento na página OpenAI
 - [ ] Bot do Telegram criado e mensagem de teste recebida no ambiente real
 - [ ] Admin key e `OPENAI_MONTHLY_BUDGET` configurados; alerta validado com dados reais
+
+### COST-01 — Custo local vs OpenAI · **em andamento**
+- [x] Energia medida (DCGM) × tarifa/sobrecarga declaradas + custo fixo rateado pela cobertura
+- [x] Preço efetivo da OpenAI (custo das chaves ÷ tokens de completions) no mesmo período
+- [x] Página Custos e `/api/costs` (1, 7, 30 dias), sem comparar moedas diferentes
+- [ ] Tarifa de energia e custo fixo declarados no ambiente real

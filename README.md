@@ -103,6 +103,10 @@ budget (`OPENAI_MONTHLY_BUDGET`), scraped by Prometheus as a `cost_exporters` ta
 80%, 100% and on projected overrun ([runbook](docs/runbooks/openai-budget.md)). OpenAI exposes no
 remaining-balance API, so the budget is declared, never guessed.
 
+The **Costs** page compares the cost of 1M tokens served locally (measured GPU energy x declared
+tariff and overhead, plus a declared fixed monthly cost) with the effective price the organization
+pays OpenAI (key-attributed cost / completion tokens from the Admin API) over the same days (ADR-023).
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host
