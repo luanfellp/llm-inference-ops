@@ -136,8 +136,10 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - Implantação: `make console-bundle` + `deploy/console/install.sh` (Node 24.17.0 com checksum,
   systemd --user, sem root). Validado num host real: 401 sem/errada credencial, snapshot e SSE com
   dados reais, capturas claro/escuro/mobile sem erros.
-- Falta (paridade com o Grafana): detalhe por engine (histogramas, caches), matriz de
-  compatibilidade, histórico de GPU/host, relatórios de benchmark.
+- Entregue depois: detalhe por engine, OpenAI, custos, SLO e histórico de GPU (2026-12-01:
+  VRAM, utilização, temperatura e potência por GPU, linha do tempo de XID, janelas 1 h a 7 d).
+- Falta (paridade com o Grafana): matriz de compatibilidade, host (node exporter), relatórios de
+  benchmark. Página GPUs ainda não revisada visualmente no navegador.
 
 ### ALERT-01 — Alertas no Telegram e orçamento da OpenAI · **em andamento**
 - [x] Alertmanager 0.34.2 sem root com Telegram (`deploy/alertmanager/`), config validada por amtool

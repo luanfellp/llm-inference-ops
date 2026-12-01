@@ -3,7 +3,7 @@ import { configFromEnv, instantQuery } from "@/lib/prometheus";
 import { buildSnapshot, type Snapshot } from "@/lib/snapshot";
 import { SOURCE_KINDS } from "@/lib/queries";
 
-export const WINDOWS = { "15m": 15 * 60, "1h": 3600, "6h": 6 * 3600, "24h": 24 * 3600 } as const;
+export const WINDOWS = { "15m": 15 * 60, "1h": 3600, "6h": 6 * 3600, "24h": 24 * 3600, "7d": 7 * 86400 } as const;
 export type WindowKey = keyof typeof WINDOWS;
 
 export type Params = { sourceKind: string; window: WindowKey };

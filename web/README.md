@@ -69,6 +69,7 @@ npm run build && PROMETHEUS_URL=http://127.0.0.1:19090 CONSOLE_USERNAME=me CONSO
 - [x] Active alerts
 - [x] Engine detail (llama.cpp, vLLM): latency quantiles (TTFT/ITL/TPOT), KV and prefix cache, finish reasons, preemptions
 - [ ] Telemetry & compatibility matrix (capabilities per profile, scrape freshness)
-- [ ] Host operations (node exporter) and GPU history charts
+- [x] GPU history charts (VRAM, utilization, temperature, power per GPU, XID timeline; 1h to 7d)
+- [ ] Host operations (node exporter)
 - [ ] Benchmark/experiment reports
-- [ ] Deployment on the monitoring host (standalone Node, non-root, like `deploy/standalone`)
+- [x] Deployment on the monitoring host (standalone Node, non-root, like `deploy/standalone`)
