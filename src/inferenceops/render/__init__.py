@@ -15,6 +15,7 @@ from inferenceops.config.models import (
     GpuExporter,
     Inventory,
     Target,
+    duration_seconds,
 )
 from inferenceops.contracts import Contract, Family, load_contract
 
@@ -129,6 +130,49 @@ def _cost_job(inv: Inventory, c: CostExporter) -> dict:
     return job
 
 
+def _probe_job(inv: Inventory) -> dict:
+    """Probe runner metrics (PROBE-01): source_kind=probe, never mixed with native engine data."""
+    ap = inv.active_probes
+    return {
+        "job_name": f"inferenceops-{ap.id}",
+        "scheme": "http",
+        "metrics_path": "/metrics",
+        "follow_redirects": False,
+        "honor_labels": False,
+        "static_configs": [{"targets": [ap.listen],
+                            "labels": {"environment": inv.environment, "host_id": ap.host_id or "",
+                                       "source_kind": "probe", "target_id": ap.id,
+                                       "target_kind": "probe"}}],
+        "metric_relabel_configs": [{"source_labels": ["__name__"],
+                                    "regex": r"inferenceops_probe_.*", "action": "keep"}],
+    }
+
+
+def render_probe_config(inv: Inventory) -> dict:
+    """Runtime config for src/inferenceops/probe/runner.py (validated here, plain JSON there)."""
+    ap = inv.active_probes
+    targets = {t.id: t for t in inv.targets}
+    return {
+        "enabled": ap.enabled,
+        "listen": ap.listen,
+        "probes": [{
+            "id": p.id,
+            "url": p.url,
+            "model": p.model,
+            "max_output_tokens": p.max_output_tokens,
+            "interval_seconds": duration_seconds(p.interval),
+            "timeouts": p.timeouts.model_dump(),
+            "credentials_file": p.credentials_file,
+            "chat_template_kwargs": p.chat_template_kwargs,
+            "first_content_objective_seconds": p.first_content_objective_seconds,
+            "slo_target_ratio": p.slo_target_ratio,
+            "labels": {"model_alias": targets[p.target_id].model_alias,
+                       "engine": targets[p.target_id].engine, "workload": p.workload,
+                       "probed_target_id": p.target_id},
+        } for p in ap.probes],
+    }
+
+
 RULE_DIRS = ("rules", "alerts", "generated")
 MONITORING_DIR = Path(__file__).resolve().parents[3] / "monitoring"
 
@@ -153,6 +197,8 @@ def render_prometheus(inv: Inventory, contracts: dict[str, Contract]) -> dict:
     config["scrape_configs"] = [_scrape_job(inv, t, contracts[t.id])
                                 for t in [*inv.targets, *inv.gpu_exporters]]
     config["scrape_configs"] += [_cost_job(inv, c) for c in inv.cost_exporters]
+    if inv.active_probes.enabled:
+        config["scrape_configs"].append(_probe_job(inv))
     return config
 
 
@@ -324,6 +370,8 @@ def render_all(inv: Inventory, src: str) -> dict[str, str]:
     }
     if m.layout == "bundle":
         files.update(_static_rule_files())
+    if inv.active_probes.enabled:
+        files["probe/probe.json"] = json.dumps(render_probe_config(inv), indent=2) + "\n"
     return files
 
 

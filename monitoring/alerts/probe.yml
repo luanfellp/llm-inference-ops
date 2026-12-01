@@ -1,0 +1,74 @@
+# Probe alerts (PROBE-01, ADR-024). They describe the probe's own population (one public artificial
+# workload), not all users. Minimum sample counts avoid alerting on a handful of attempts.
+groups:
+  - name: inferenceops_probe_alerts
+    rules:
+      - alert: ProbeFailure
+        expr: max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_consecutive_failures) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "Probe {{ $labels.probe_id }} ({{ $labels.model_alias }}): {{ $value }} consecutive failed attempts"
+          description: >-
+            The client-side probe could not complete its request three times in a row. Check the
+            probe result breakdown (http_error, timeout, stream_interrupted…) in the console SLO page
+            and the engine status. Affects the probe population only.
+          runbook_url: docs/runbooks/probe-slo.md
+
+      - alert: FirstContentDegraded
+        expr: |
+          (inferenceops:probe_first_content_seconds:p95_1h > inferenceops:probe_first_content_objective_seconds)
+          and inferenceops:probe_first_content_samples:increase1h >= 10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Probe {{ $labels.probe_id }} ({{ $labels.model_alias }}): first-content p95 above the objective"
+          description: >-
+            Client time to first visible content (p95 over 1h, successful attempts only) exceeds the
+            declared objective, with at least 10 samples. Correlate with queue and TTFT on the
+            engine page before assuming a cause.
+          runbook_url: docs/runbooks/probe-slo.md
+
+      - alert: ProbeErrorBudgetBurn
+        expr: |
+          inferenceops:probe_error_budget_burn:6h > 6
+          and inferenceops:probe_error_budget_burn:1h > 6
+          and inferenceops:probe_attempts:increase6h >= 30
+        labels:
+          severity: critical
+        annotations:
+          summary: "Probe {{ $labels.probe_id }} ({{ $labels.model_alias }}) is burning its error budget over 6x too fast"
+          description: >-
+            Over 6h and 1h, failed or slow attempts exceed 6x the rate allowed by the SLO target; at
+            this pace the 7-day budget runs out in about a day. Requires at least 30 attempts in 6h.
+          runbook_url: docs/runbooks/probe-slo.md
+
+      - alert: ProbeErrorBudgetExhausted
+        expr: |
+          inferenceops:probe_error_budget_remaining_ratio <= 0
+          and inferenceops:probe_attempts:increase7d >= 100
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Probe {{ $labels.probe_id }} ({{ $labels.model_alias }}): 7-day error budget exhausted"
+          description: The probe SLI over 7 days is below the declared target (at least 100 attempts).
+          runbook_url: docs/runbooks/probe-slo.md
+
+      - alert: ProbeStale
+        expr: |
+          (time() - max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_last_run_timestamp_seconds)
+            > 3 * max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_interval_seconds))
+          or
+          (max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_interval_seconds)
+            unless max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_last_run_timestamp_seconds))
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Probe {{ $labels.probe_id }} has not run for over 3 intervals"
+          description: >-
+            The runner is scraped but this probe is not attempting requests: the SLO has no new
+            measurements. This is a measurement problem, not a success.
+          runbook_url: docs/runbooks/probe-slo.md

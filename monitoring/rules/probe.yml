@@ -1,0 +1,58 @@
+# Probe SLO (PROBE-01, ADR-024). Inputs: the probe runner (source_kind="probe"). An attempt is
+# "good" when it succeeds AND its first visible content arrives within the declared objective,
+# judged on the same request (never by combining independent percentiles). Without attempts in a
+# window these rules produce nothing: no attempts is never 100% or 0%.
+groups:
+  - name: inferenceops_probe_slo
+    rules:
+      - record: inferenceops:probe_sli_good_ratio:30m
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total{outcome="good"}[30m]))
+          / (sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[30m])) > 0)
+      - record: inferenceops:probe_sli_good_ratio:1h
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total{outcome="good"}[1h]))
+          / (sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[1h])) > 0)
+      - record: inferenceops:probe_sli_good_ratio:6h
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total{outcome="good"}[6h]))
+          / (sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[6h])) > 0)
+      - record: inferenceops:probe_sli_good_ratio:1d
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total{outcome="good"}[1d]))
+          / (sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[1d])) > 0)
+      # SLO window: 7 days.
+      - record: inferenceops:probe_sli_good_ratio:7d
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total{outcome="good"}[7d]))
+          / (sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[7d])) > 0)
+
+      - record: inferenceops:probe_attempts:increase1h
+        expr: sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[1h]))
+      - record: inferenceops:probe_attempts:increase6h
+        expr: sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[6h]))
+      - record: inferenceops:probe_attempts:increase7d
+        expr: sum by (environment, probe_id, model_alias, engine, workload) (increase(inferenceops_probe_slo_events_total[7d]))
+
+      - record: inferenceops:probe_slo_target_ratio
+        expr: max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_slo_target_ratio)
+      - record: inferenceops:probe_first_content_objective_seconds
+        expr: max by (environment, probe_id, model_alias, engine, workload) (inferenceops_probe_first_content_objective_seconds)
+
+      # Burn rate = observed error ratio / allowed error ratio (1 = spending exactly on budget).
+      - record: inferenceops:probe_error_budget_burn:1h
+        expr: (1 - inferenceops:probe_sli_good_ratio:1h) / (1 - inferenceops:probe_slo_target_ratio)
+      - record: inferenceops:probe_error_budget_burn:6h
+        expr: (1 - inferenceops:probe_sli_good_ratio:6h) / (1 - inferenceops:probe_slo_target_ratio)
+      - record: inferenceops:probe_error_budget_remaining_ratio
+        expr: 1 - (1 - inferenceops:probe_sli_good_ratio:7d) / (1 - inferenceops:probe_slo_target_ratio)
+
+      # Client first-content p95 over successful attempts only.
+      - record: inferenceops:probe_first_content_seconds:p95_1h
+        expr: |
+          histogram_quantile(0.95, sum by (environment, probe_id, model_alias, engine, workload, le)
+            (rate(inferenceops_probe_first_content_seconds_bucket{result="success"}[1h])))
+      - record: inferenceops:probe_first_content_samples:increase1h
+        expr: |
+          sum by (environment, probe_id, model_alias, engine, workload)
+            (increase(inferenceops_probe_first_content_seconds_count{result="success"}[1h]))

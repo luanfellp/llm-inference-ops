@@ -212,6 +212,79 @@ def metrics_address(url: str) -> tuple[str, int, str]:
             (parts.path or "/metrics").rstrip("/") or "/")
 
 
+class ProbeTimeouts(Strict):
+    connect: float = Field(default=5, gt=0, le=30)
+    read: float = Field(default=30, gt=0, le=120)  # max silence between bytes
+    total: float = Field(default=30, gt=0, le=120)  # duration budget of one attempt
+
+
+ChatTemplateValue = bool | int | str
+
+
+class Probe(Strict):
+    """One controlled request profile (PROBE-01). The prompt is a fixed public artificial text."""
+    id: str = Field(pattern=ID_PATTERN)
+    target_id: str = Field(pattern=ID_PATTERN)  # serving target this probe exercises
+    url: str  # OpenAI-compatible /v1/chat/completions endpoint
+    model: str = Field(min_length=1, max_length=200, pattern=r"^[^\s]+$")  # request body only
+    workload: Literal["chat-short"] = "chat-short"
+    max_output_tokens: int = Field(default=32, ge=1, le=128)
+    interval: str = "5m"
+    timeouts: ProbeTimeouts = Field(default_factory=ProbeTimeouts)
+    credentials_file: str | None = None  # bearer token file, never inline
+    chat_template_kwargs: dict[str, ChatTemplateValue] | None = None  # e.g. disable thinking
+    first_content_objective_seconds: float = Field(gt=0, le=60)
+    slo_target_ratio: float = Field(default=0.99, ge=0.5, lt=1)
+
+    @field_validator("url")
+    @classmethod
+    def _url(cls, value: str) -> str:
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("probe url must be http(s) with a host")
+        if parts.username or parts.password or parts.query or parts.fragment:
+            raise ValueError("probe url must not carry credentials, query or fragment")
+        if not parts.path.rstrip("/").endswith("/chat/completions"):
+            raise ValueError("probe url must be an OpenAI-compatible /chat/completions endpoint")
+        return value
+
+    @model_validator(mode="after")
+    def _limits(self) -> Probe:
+        if duration_seconds(self.interval) < 60:
+            raise ValueError("probe interval must be at least 1m")
+        if self.timeouts.total >= duration_seconds(self.interval):
+            raise ValueError("probe timeouts.total must be shorter than its interval")
+        if self.first_content_objective_seconds >= self.timeouts.total:
+            raise ValueError("first_content_objective_seconds must be below timeouts.total")
+        return self
+
+
+class ActiveProbes(Strict):
+    """Disabled by default; fails closed (ADR-024). Concurrency is fixed at 1, retries are off."""
+    enabled: bool = False
+    id: str = Field(default="probe-runner", pattern=ID_PATTERN)
+    host_id: str | None = Field(default=None, pattern=ID_PATTERN)
+    listen: str = "127.0.0.1:9095"  # /metrics of the runner, scraped by Prometheus
+    probes: list[Probe] = Field(default_factory=list)
+
+    @field_validator("listen")
+    @classmethod
+    def _listen(cls, value: str) -> str:
+        host, _, port = value.rpartition(":")
+        if not host or not port.isdigit() or not 0 < int(port) < 65536:
+            raise ValueError("active_probes.listen must be host:port")
+        return value
+
+    @model_validator(mode="after")
+    def _enabled(self) -> ActiveProbes:
+        if self.enabled and (not self.probes or not self.host_id):
+            raise ValueError("enabled active_probes need host_id and at least one probe")
+        ids = [p.id for p in self.probes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate probe id")
+        return self
+
+
 class Toggle(Strict):
     enabled: Literal[False] = False  # P0: active load is not implemented
 
@@ -224,7 +297,7 @@ class Inventory(Strict):
     targets: list[Target] = Field(min_length=1)
     gpu_exporters: list[GpuExporter] = Field(default_factory=list)
     cost_exporters: list[CostExporter] = Field(default_factory=list)
-    active_probes: Toggle = Field(default_factory=Toggle)
+    active_probes: ActiveProbes = Field(default_factory=ActiveProbes)
     benchmarks: Toggle = Field(default_factory=Toggle)
 
     @model_validator(mode="after")
@@ -252,6 +325,23 @@ class Inventory(Strict):
                               "profile")
             if self.environment != "demo" and target.source_kind == "synthetic":
                 errors.append(f"target {target.id}: synthetic source_kind is only allowed in demo")
+
+        targets_by_id = {t.id: t for t in self.targets}
+        if self.active_probes.enabled and not self.safety.allow_inference_requests:
+            errors.append("active_probes are enabled but safety.allow_inference_requests is false")
+        for probe in self.active_probes.probes:
+            target = targets_by_id.get(probe.target_id)
+            if target is None:
+                errors.append(f"probe {probe.id}: unknown target_id {probe.target_id!r}")
+            host = urlsplit(probe.url).hostname or ""
+            if host not in allowed:
+                errors.append(f"probe {probe.id}: host {host!r} not in "
+                              "monitoring.allowed_metric_hosts")
+        if self.active_probes.enabled:
+            listen_host = self.active_probes.listen.rpartition(":")[0].strip("[]")
+            if listen_host not in allowed:
+                errors.append(f"active_probes.listen host {listen_host!r} not in "
+                              "monitoring.allowed_metric_hosts")
 
         exporters = {}
         for exporter in self.gpu_exporters:
