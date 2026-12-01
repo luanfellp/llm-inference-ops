@@ -116,6 +116,14 @@ content meets the declared objective, judged on the same request; the console **
 alerts track a 7-day SLO, error budget and burn rate ([runbook](docs/runbooks/probe-slo.md)). It
 measures the probe's own population, not all users (ADR-024).
 
+## Benchmarks and capacity
+
+AIPerf stays the load generator. `inferenceops bench import` normalizes its exports into sanitized
+`BenchmarkRun` files (no URLs, model names, prompts or logs; refused if any survive) kept outside the
+repository, and the console **Benchmarks** page shows the curve per concurrency, compares runs and
+reports capacity as a bracket between the last tested level within the objective and the first
+that fails, never interpolated ([runbook](docs/runbooks/benchmark.md), ADR-025).
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host

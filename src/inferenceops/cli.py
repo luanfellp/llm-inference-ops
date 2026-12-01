@@ -1,9 +1,10 @@
-"""`inferenceops` CLI: validate, render, dashboards, inspect-fixture, demo scenario."""
+"""`inferenceops` CLI: validate, render, dashboards, inspect-fixture, demo, bench."""
 
 from __future__ import annotations
 
 import argparse
 import difflib
+import json
 import sys
 import urllib.error
 import urllib.parse
@@ -115,6 +116,77 @@ def cmd_scenario(args) -> int:
     return 0
 
 
+SCHEMA_PATH = Path(__file__).resolve().parents[2] / "config/schemas/benchmark-run.schema.json"
+
+
+def benchmark_schema_text() -> str:
+    from inferenceops.bench.models import BenchmarkRun
+
+    return json.dumps(BenchmarkRun.model_json_schema(), indent=2, sort_keys=True) + "\n"
+
+
+def cmd_bench_schema(args) -> int:
+    text = benchmark_schema_text()
+    if args.check:
+        current = SCHEMA_PATH.read_text() if SCHEMA_PATH.exists() else ""
+        if current != text:
+            print(f"{SCHEMA_PATH} is stale: run `inferenceops bench schema`", file=sys.stderr)
+            return 1
+        print("benchmark schema is current")
+        return 0
+    SCHEMA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SCHEMA_PATH.write_text(text)
+    print(f"wrote {SCHEMA_PATH}")
+    return 0
+
+
+def cmd_bench_import(args) -> int:
+    from datetime import UTC, datetime
+
+    from inferenceops.bench.aiperf import (
+        Declared,
+        ImportRefused,
+        build_run,
+        load_aiperf_dir,
+        write_run,
+    )
+    from inferenceops.bench.models import Objectives
+
+    inv = _load(args.config)
+    target = next((t for t in inv.targets if t.id == args.target), None)
+    if target is None:
+        print(f"unknown target {args.target!r} in {args.config}", file=sys.stderr)
+        return 2
+    objectives = None
+    if args.ttft_p95_objective or args.min_tps_per_user_p5:
+        objectives = Objectives(ttft_p95_seconds=args.ttft_p95_objective,
+                                min_output_tokens_per_second_per_user_p5=args.min_tps_per_user_p5)
+    declared = Declared(
+        engine_revision=args.engine_revision, measured_from=args.measured_from,
+        prefix_cache=args.prefix_cache, cache_isolation=args.cache_isolation,
+        workload_name=args.workload, hardware_class=args.hardware_class, label=args.label,
+        objectives=objectives, gpu_count=args.gpu_count)
+    try:
+        raws = [load_aiperf_dir(Path(d)) for d in args.dirs]
+        run, warnings = build_run(raws, target, declared, now=datetime.now(UTC),
+                                  allow_partial=args.allow_partial,
+                                  allow_revision_mismatch=args.allow_revision_mismatch)
+    except (ImportRefused, ValidationError, KeyError, json.JSONDecodeError) as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 1
+    for p in run.points:
+        prof = p.phases.profiling
+        ec = p.effective_concurrency.avg if p.effective_concurrency else None
+        print(f"c={p.concurrency:<4} trial={p.trial} requests={prof.requests} errors={prof.errors} "
+              f"effective_concurrency={'-' if ec is None else f'{ec:.1f}'} "
+              f"complete={p.complete}")
+    for w in warnings:
+        print(f"WARNING: {w}")
+    path, created = write_run(run, Path(args.out).expanduser())
+    print(f"{'wrote' if created else 'already imported'}: {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="inferenceops")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -144,6 +216,31 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--instance", help="01, 02 ... (default: all)")
     s.add_argument("--url", default="http://127.0.0.1:18080")
     s.set_defaults(fn=cmd_scenario)
+    bench = sub.add_parser("bench", help="benchmark results (AIPerf import, schema)")
+    bsub = bench.add_subparsers(dest="bench_cmd", required=True)
+    bs = bsub.add_parser("schema", help="export the BenchmarkRun JSON Schema")
+    bs.add_argument("--check", action="store_true")
+    bs.set_defaults(fn=cmd_bench_schema)
+    bi = bsub.add_parser("import", help="normalize AIPerf run directories into one BenchmarkRun")
+    bi.add_argument("dirs", nargs="+", help="AIPerf artifact directories, one per concurrency")
+    bi.add_argument("--config", required=True, help="inventory with the measured target")
+    bi.add_argument("--target", required=True)
+    bi.add_argument("--engine-revision", required=True)
+    bi.add_argument("--workload", required=True, help="short name, e.g. isl512-osl256")
+    bi.add_argument("--measured-from", choices=("same_host", "remote_host"), required=True)
+    bi.add_argument("--prefix-cache", choices=("enabled", "disabled", "unknown"), required=True)
+    bi.add_argument("--cache-isolation", default="unknown",
+                    choices=("fresh_seed_per_level", "same_seed", "server_restarted", "unknown"))
+    bi.add_argument("--hardware-class")
+    bi.add_argument("--gpu-count", type=int,
+                    help="GPUs of the measured instance, when it differs from the inventory")
+    bi.add_argument("--label")
+    bi.add_argument("--ttft-p95-objective", type=float, help="seconds")
+    bi.add_argument("--min-tps-per-user-p5", type=float, help="tokens/s per user, p5")
+    bi.add_argument("--allow-partial", action="store_true")
+    bi.add_argument("--allow-revision-mismatch", action="store_true")
+    bi.add_argument("--out", default="~/.local/share/inferenceops/benchmarks")
+    bi.set_defaults(fn=cmd_bench_import)
     args = ap.parse_args(argv)
     return args.fn(args)
 

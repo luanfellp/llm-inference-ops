@@ -73,3 +73,13 @@ do hardware. O gauge de último XID tem semântica separada.
 | prompt_cache_reuse | supported | `vllm:prompt_tokens_by_source_total{source}` | 0.21.0, 0.33.0 |
 | waiting_reason | supported | `vllm:num_requests_waiting_by_reason{reason}` (soma = `num_requests_waiting`) | 0.21.0, 0.33.0 |
 | admission_rejections | supported | `vllm:admission_rejections_total{reason}` (sem label `engine`) | 0.33.0 |
+
+## Ferramentas de benchmark (importação)
+
+| Ferramenta | Export | Nível | Evidência |
+|---|---|---|---|
+| AIPerf 0.14.0 | `profile_export_aiperf.json` schema 1.7, `phase_manifest.json`, `.aiperf_results_ready.json` | **verificado** com execuções reais (estrutura; valores não versionados) | `tests/test_bench_import.py`, `tests/aiperf_fixture.py` |
+
+Itens de `error_summary` seguem `ErrorDetailsCount` do AIPerf 0.14.0 (`error_details.{code,type,message}`,
+`count`); a importação guarda só código, tipo e contagem. Outras versões de export são recusadas até
+ganharem fixture e teste.

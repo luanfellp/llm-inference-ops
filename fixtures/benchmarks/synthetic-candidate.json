@@ -1,0 +1,594 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20270116-9c2d9284-demo-llama-01",
+  "source_kind": "synthetic",
+  "imported_at": "2027-01-15T12:00:00Z",
+  "label": "synthetic candidate",
+  "subject": {
+    "target_id": "demo-llama-01",
+    "engine": "llama_cpp",
+    "engine_revision": "synthetic-fixture-v1-next",
+    "compatibility_profile": "llama-cpp-demo-v1",
+    "model_alias": "demo-model",
+    "quantization": null,
+    "gpu_count": 0,
+    "gpu_relation": "none",
+    "hardware_class": "demo-gpu"
+  },
+  "boundary": {
+    "measured_from": "same_host",
+    "endpoint_type": "completions",
+    "streaming": true,
+    "ttft_metric": "time_to_first_token",
+    "prefix_cache": "disabled",
+    "cache_isolation": "fresh_seed_per_level"
+  },
+  "workload": {
+    "name": "isl512-osl256",
+    "dataset_type": "synthetic",
+    "isl_mean": 512.0,
+    "isl_stddev": 0.0,
+    "osl_mean": 256.0,
+    "osl_stddev": 0.0,
+    "ignore_eos": true,
+    "random_seed": null,
+    "fingerprint": "dc65d9ba95daf9aa"
+  },
+  "tool": {
+    "name": "aiperf",
+    "version": "0.14.0",
+    "export_schema_version": "1.7"
+  },
+  "objectives": {
+    "ttft_p95_seconds": 1.0,
+    "min_output_tokens_per_second_per_user_p5": null,
+    "max_error_rate_pct": 0.0
+  },
+  "points": [
+    {
+      "concurrency": 1,
+      "trial": 0,
+      "aiperf_benchmark_id": "bench-c1",
+      "phases": {
+        "warmup": {
+          "requests": 4,
+          "successful": 4,
+          "errors": 0
+        },
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800100062000000000,
+          "end_ns": 1800100092000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": {
+        "avg": 0.98,
+        "p50": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": 75.0,
+          "p5": 63.75,
+          "p50": 75.0,
+          "p90": 118.75,
+          "p95": 125.0,
+          "p99": 137.5,
+          "min": 52.5,
+          "max": 150.0,
+          "std": 7.5,
+          "count": 120
+        },
+        "inter_token_latency": {
+          "unit": "ms",
+          "avg": 17.24137931034483,
+          "p5": 14.655172413793105,
+          "p50": 17.24137931034483,
+          "p90": 21.29310344827586,
+          "p95": 22.413793103448278,
+          "p99": 24.655172413793107,
+          "min": 12.068965517241379,
+          "max": 26.896551724137932,
+          "std": 1.724137931034483,
+          "count": 120
+        },
+        "request_latency": {
+          "unit": "ms",
+          "avg": 4000.0,
+          "p5": 3400.0,
+          "p50": 4000.0,
+          "p90": 5700.0,
+          "p95": 6000.0,
+          "p99": 6600.000000000001,
+          "min": 2800.0,
+          "max": 7200.0,
+          "std": 400.0,
+          "count": 120
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": 58.0,
+          "p5": 46.400000000000006,
+          "p50": 58.0,
+          "p90": 60.61,
+          "p95": 63.800000000000004,
+          "p99": 70.18,
+          "min": 40.599999999999994,
+          "max": 76.56,
+          "std": 5.800000000000001,
+          "count": 120
+        },
+        "time_to_first_output_token": {
+          "unit": "ms",
+          "avg": 75.0,
+          "p5": 63.75,
+          "p50": 75.0,
+          "p90": 118.75,
+          "p95": 125.0,
+          "p99": 137.5,
+          "min": 52.5,
+          "max": 150.0,
+          "std": 7.5,
+          "count": 120
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 58.0,
+        "request_throughput": 0.5,
+        "request_error_rate": 0.0,
+        "completed_request_count": 120.0,
+        "benchmark_duration": 30.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "80bfe1b09c40b58ee9965db1b64b3afe0912eb329b69210246aeb178627d3087"
+      }
+    },
+    {
+      "concurrency": 2,
+      "trial": 0,
+      "aiperf_benchmark_id": "bench-c2",
+      "phases": {
+        "warmup": {
+          "requests": 4,
+          "successful": 4,
+          "errors": 0
+        },
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800100122000000000,
+          "end_ns": 1800100152000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": {
+        "avg": 1.96,
+        "p50": 2.0,
+        "min": 1.0,
+        "max": 2.0
+      },
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": 102.0,
+          "p5": 86.7,
+          "p50": 102.0,
+          "p90": 161.5,
+          "p95": 170.0,
+          "p99": 187.00000000000003,
+          "min": 71.39999999999999,
+          "max": 204.0,
+          "std": 10.200000000000001,
+          "count": 120
+        },
+        "inter_token_latency": {
+          "unit": "ms",
+          "avg": 18.51851851851852,
+          "p5": 15.74074074074074,
+          "p50": 18.51851851851852,
+          "p90": 22.870370370370367,
+          "p95": 24.074074074074073,
+          "p99": 26.48148148148148,
+          "min": 12.962962962962962,
+          "max": 28.888888888888886,
+          "std": 1.851851851851852,
+          "count": 120
+        },
+        "request_latency": {
+          "unit": "ms",
+          "avg": 4000.0,
+          "p5": 3400.0,
+          "p50": 4000.0,
+          "p90": 5700.0,
+          "p95": 6000.0,
+          "p99": 6600.000000000001,
+          "min": 2800.0,
+          "max": 7200.0,
+          "std": 400.0,
+          "count": 120
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": 54.0,
+          "p5": 43.2,
+          "p50": 54.0,
+          "p90": 56.43,
+          "p95": 59.400000000000006,
+          "p99": 65.34000000000002,
+          "min": 37.8,
+          "max": 71.28,
+          "std": 5.4,
+          "count": 120
+        },
+        "time_to_first_output_token": {
+          "unit": "ms",
+          "avg": 102.0,
+          "p5": 86.7,
+          "p50": 102.0,
+          "p90": 161.5,
+          "p95": 170.0,
+          "p99": 187.00000000000003,
+          "min": 71.39999999999999,
+          "max": 204.0,
+          "std": 10.200000000000001,
+          "count": 120
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 108.0,
+        "request_throughput": 1.0,
+        "request_error_rate": 0.0,
+        "completed_request_count": 120.0,
+        "benchmark_duration": 30.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "33133b3502047fdd77deb0128801b6be12fefa47d5642bff7478709d550f2026"
+      }
+    },
+    {
+      "concurrency": 4,
+      "trial": 0,
+      "aiperf_benchmark_id": "bench-c4",
+      "phases": {
+        "warmup": {
+          "requests": 4,
+          "successful": 4,
+          "errors": 0
+        },
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800100242000000000,
+          "end_ns": 1800100272000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": {
+        "avg": 3.92,
+        "p50": 4.0,
+        "min": 1.0,
+        "max": 4.0
+      },
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": 252.0,
+          "p5": 214.2,
+          "p50": 252.0,
+          "p90": 399.0,
+          "p95": 420.0,
+          "p99": 462.00000000000006,
+          "min": 176.39999999999998,
+          "max": 504.0,
+          "std": 25.200000000000003,
+          "count": 120
+        },
+        "inter_token_latency": {
+          "unit": "ms",
+          "avg": 21.73913043478261,
+          "p5": 18.47826086956522,
+          "p50": 21.73913043478261,
+          "p90": 26.84782608695652,
+          "p95": 28.26086956521739,
+          "p99": 31.086956521739133,
+          "min": 15.217391304347826,
+          "max": 33.91304347826087,
+          "std": 2.173913043478261,
+          "count": 120
+        },
+        "request_latency": {
+          "unit": "ms",
+          "avg": 4000.0,
+          "p5": 3400.0,
+          "p50": 4000.0,
+          "p90": 5700.0,
+          "p95": 6000.0,
+          "p99": 6600.000000000001,
+          "min": 2800.0,
+          "max": 7200.0,
+          "std": 400.0,
+          "count": 120
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": 46.0,
+          "p5": 36.800000000000004,
+          "p50": 46.0,
+          "p90": 48.07,
+          "p95": 50.6,
+          "p99": 55.660000000000004,
+          "min": 32.199999999999996,
+          "max": 60.72,
+          "std": 4.6000000000000005,
+          "count": 120
+        },
+        "time_to_first_output_token": {
+          "unit": "ms",
+          "avg": 252.0,
+          "p5": 214.2,
+          "p50": 252.0,
+          "p90": 399.0,
+          "p95": 420.0,
+          "p99": 462.00000000000006,
+          "min": 176.39999999999998,
+          "max": 504.0,
+          "std": 25.200000000000003,
+          "count": 120
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 184.0,
+        "request_throughput": 2.0,
+        "request_error_rate": 0.0,
+        "completed_request_count": 120.0,
+        "benchmark_duration": 30.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "713e40cd94924954b6a5441acda9d09d6226cef9a0687dd8c283664c40f62846"
+      }
+    },
+    {
+      "concurrency": 8,
+      "trial": 0,
+      "aiperf_benchmark_id": "bench-c8",
+      "phases": {
+        "warmup": {
+          "requests": 4,
+          "successful": 4,
+          "errors": 0
+        },
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800100482000000000,
+          "end_ns": 1800100512000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": {
+        "avg": 7.84,
+        "p50": 8.0,
+        "min": 1.0,
+        "max": 8.0
+      },
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": 780.0,
+          "p5": 663.0,
+          "p50": 780.0,
+          "p90": 1235.0,
+          "p95": 1300.0,
+          "p99": 1430.0000000000002,
+          "min": 546.0,
+          "max": 1560.0,
+          "std": 78.0,
+          "count": 120
+        },
+        "inter_token_latency": {
+          "unit": "ms",
+          "avg": 30.303030303030305,
+          "p5": 25.757575757575758,
+          "p50": 30.303030303030305,
+          "p90": 37.42424242424242,
+          "p95": 39.39393939393939,
+          "p99": 43.333333333333336,
+          "min": 21.21212121212121,
+          "max": 47.272727272727266,
+          "std": 3.0303030303030307,
+          "count": 120
+        },
+        "request_latency": {
+          "unit": "ms",
+          "avg": 4000.0,
+          "p5": 3400.0,
+          "p50": 4000.0,
+          "p90": 5700.0,
+          "p95": 6000.0,
+          "p99": 6600.000000000001,
+          "min": 2800.0,
+          "max": 7200.0,
+          "std": 400.0,
+          "count": 120
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": 33.0,
+          "p5": 26.400000000000002,
+          "p50": 33.0,
+          "p90": 34.485,
+          "p95": 36.300000000000004,
+          "p99": 39.93000000000001,
+          "min": 23.099999999999998,
+          "max": 43.56,
+          "std": 3.3000000000000003,
+          "count": 120
+        },
+        "time_to_first_output_token": {
+          "unit": "ms",
+          "avg": 780.0,
+          "p5": 663.0,
+          "p50": 780.0,
+          "p90": 1235.0,
+          "p95": 1300.0,
+          "p99": 1430.0000000000002,
+          "min": 546.0,
+          "max": 1560.0,
+          "std": 78.0,
+          "count": 120
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 264.0,
+        "request_throughput": 4.0,
+        "request_error_rate": 0.0,
+        "completed_request_count": 120.0,
+        "benchmark_duration": 30.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "bfc1185e4a4403f1d46d3e2ddf726de998945496f2333b7bd88023404cb9da6b"
+      }
+    },
+    {
+      "concurrency": 16,
+      "trial": 0,
+      "aiperf_benchmark_id": "bench-c16",
+      "phases": {
+        "warmup": {
+          "requests": 4,
+          "successful": 4,
+          "errors": 0
+        },
+        "profiling": {
+          "requests": 16,
+          "successful": 16,
+          "errors": 0,
+          "start_ns": 1800100962000000000,
+          "end_ns": 1800100992000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": {
+        "avg": 15.68,
+        "p50": 16.0,
+        "min": 1.0,
+        "max": 16.0
+      },
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": 1860.0,
+          "p5": 1581.0,
+          "p50": 1860.0,
+          "p90": 2945.0,
+          "p95": 3100.0,
+          "p99": 3410.0000000000005,
+          "min": 1302.0,
+          "max": 3720.0,
+          "std": 186.0,
+          "count": 16
+        },
+        "inter_token_latency": {
+          "unit": "ms",
+          "avg": 55.55555555555556,
+          "p5": 47.22222222222222,
+          "p50": 55.55555555555556,
+          "p90": 68.61111111111111,
+          "p95": 72.22222222222223,
+          "p99": 79.44444444444446,
+          "min": 38.888888888888886,
+          "max": 86.66666666666667,
+          "std": 5.555555555555556,
+          "count": 16
+        },
+        "request_latency": {
+          "unit": "ms",
+          "avg": 4000.0,
+          "p5": 3400.0,
+          "p50": 4000.0,
+          "p90": 5700.0,
+          "p95": 6000.0,
+          "p99": 6600.000000000001,
+          "min": 2800.0,
+          "max": 7200.0,
+          "std": 400.0,
+          "count": 16
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": 18.0,
+          "p5": 14.4,
+          "p50": 18.0,
+          "p90": 18.81,
+          "p95": 19.8,
+          "p99": 21.78,
+          "min": 12.6,
+          "max": 23.76,
+          "std": 1.8,
+          "count": 16
+        },
+        "time_to_first_output_token": {
+          "unit": "ms",
+          "avg": 1860.0,
+          "p5": 1581.0,
+          "p50": 1860.0,
+          "p90": 2945.0,
+          "p95": 3100.0,
+          "p99": 3410.0000000000005,
+          "min": 1302.0,
+          "max": 3720.0,
+          "std": 186.0,
+          "count": 16
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 288.0,
+        "request_throughput": 8.0,
+        "request_error_rate": 0.0,
+        "completed_request_count": 16.0,
+        "benchmark_duration": 30.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "4d75c3cdd6515db417ce562468159f287726502ed846033ef4277a4af9636c44"
+      }
+    }
+  ]
+}

@@ -54,8 +54,9 @@ check-config: render ## promtool check config + rules
 	$(PROMTOOL) check rules monitoring/rules/*.yml monitoring/alerts/*.yml $(BUILD)/generated/*.yml
 	$(PROMTOOL) check config --syntax-only $(BUILD)/prometheus.yml
 
-test-py: ## pytest (offline)
+test-py: ## pytest (offline) + benchmark schema check
 	uv run pytest -q
+	uv run inferenceops bench schema --check
 
 test-rules: render ## promtool unit tests for rules and alerts
 	uv run inferenceops render --config config/demo.yaml --output build/p0

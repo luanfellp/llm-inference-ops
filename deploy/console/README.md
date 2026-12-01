@@ -42,6 +42,14 @@ cost_exporters:
 
 `console.password` holds the plain console password (mode `600`), read only by Prometheus.
 
+Benchmark results (optional, ADR-025): keep `inferenceops bench import` output in a private directory
+and point the console at it.
+
+```bash
+install -d -m 700 ~/.local/share/inferenceops/benchmarks
+echo "BENCHMARK_RESULTS_DIR=$HOME/.local/share/inferenceops/benchmarks" >> ~/.config/inferenceops/console.env
+```
+
 The installer refuses to start without console credentials and rejects `CONSOLE_AUTH_DISABLED`.
 
 ## 3. Install

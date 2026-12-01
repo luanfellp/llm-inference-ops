@@ -11,6 +11,7 @@
 | ADR-007 | Sem Kubernetes no P0 | Desnecessário para a primeira entrega | Ambiente exigir integração nativa |
 | ADR-008 | Sem atribuição automática de energia | Relações físicas podem ser compartilhadas | Método validado existir |
 | ADR-009 | Benchmark com ferramenta existente | Código autoral concentrado no problema | Lacuna específica justificada |
+| ADR-025 | Benchmarks importados do AIPerf, fora do Prometheus | Experimentos discretos; retenção de 15 d os apagaria | Necessidade de histórico consultável por PromQL |
 
 ## Decisões de implementação (P0)
 
@@ -150,3 +151,34 @@ com orçamento de erro e alertas de queima, seguindo §12 e §15 da especificaç
   p95 de primeiro conteúdo acima do objetivo (≥ 10 amostras/h), queima > 6× em 6 h e 1 h (≥ 30
   tentativas), orçamento esgotado (≥ 100 tentativas) e sonda parada (> 3 intervalos).
 - Os objetivos iniciais são propostas a revisar no PILOT-01. A sonda mede só a própria população.
+
+### ADR-025 — Resultados de benchmark como registros de experimento, fora do Prometheus
+Decisão do mantenedor (2026-12-01): o console mostra execuções de benchmark (BENCH-01), compara
+execuções e estima capacidade (CAPACITY-01), sem banco e sem motor de carga próprio (ADR-009).
+- **AIPerf é o motor de carga**; o InferenceOps só importa. `inferenceops bench import` lê o export
+  (`profile_export_aiperf.json`, `phase_manifest.json`, `.aiperf_results_ready.json`; export
+  `schema_version` 1.7 verificado na 0.14.0) e grava um JSON normalizado e validado pelo pydantic
+  (`BenchmarkRun`), com esquema em `config/schemas/benchmark-run.schema.json`. Exports de versões
+  não verificadas são recusados.
+- **Exceção explícita ao ADR-020**: benchmarks são experimentos discretos, não séries de scrape, e a
+  retenção do Prometheus os apagaria. Os arquivos ficam fora do Git (`BENCHMARK_RESULTS_DIR`, modo
+  700/600), lidos só pelo servidor do console (ids validados, sem path traversal, limite de 1 MB).
+  O repositório público tem apenas execuções sintéticas (`fixtures/benchmarks/`).
+- **Nada do ambiente no registro**: URL, comando, nome de modelo servido, tokenizer, prompts
+  (`inputs.json`), logs e mensagens de erro são descartados; a importação falha fechada se sobrar URL,
+  IP ou esses nomes. O sujeito (engine, perfil, alias, GPUs) vem do inventário; versão da engine e
+  número de GPUs da instância medida são declarados e conferidos. Reimportar não duplica.
+- **Fronteira e população em todo relatório**: endpoint, streaming, ISL/OSL, warmup separado, estado
+  do cache de prefixo (declarado; mesma semente em todos os níveis gera aviso), lado do cliente,
+  ferramenta e versão; por ponto, requisições, erros e concorrência efetiva. p95 com menos de 20
+  amostras não é avaliado; menos de 100 é marcado como baixa confiança.
+- **Capacidade sem interpolação**: um nível passa sem erros, com TTFT p95 ≤ objetivo e (se
+  declarado) tok/s por usuário p5 ≥ mínimo. O resultado é a faixa entre o maior nível que passa com
+  todos os anteriores e o primeiro que falha; curva não monotônica é inconclusiva. É concorrência
+  sustentada de um alvo sob aquela carga, não número de usuários. O objetivo vem da execução ou, com
+  aviso de carga diferente, do objetivo de primeiro conteúdo da sonda do mesmo modelo (ADR-024).
+- **Comparação só entre execuções comparáveis**: carga, endpoint e lado do cliente iguais; hardware
+  diferente vira comparação entre ambientes e engines diferentes só mostram diferenças, sem rótulo
+  de regressão. Regressão = piora > 10% em vazão ou p95 nos níveis em comum, ou erro novo; com uma
+  execução por nível o limite é convenção, não significância estatística.
+- **Nenhum benchmark no CI**; executar carga real continua manual e exige autorização explícita.
