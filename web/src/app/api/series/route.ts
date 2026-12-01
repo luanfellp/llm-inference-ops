@@ -1,5 +1,5 @@
 import { configFromEnv, rangeQuery } from "@/lib/prometheus";
-import { ENGINE_RANGE_QUERIES, RANGE_QUERIES, findQuery, rangeExpr } from "@/lib/queries";
+import { ENGINE_RANGE_QUERIES, GPU_RANGE_QUERIES, RANGE_QUERIES, findQuery, rangeExpr } from "@/lib/queries";
 import { WINDOWS, parseParams } from "@/lib/server";
 
 const POINTS = 120;
@@ -7,7 +7,7 @@ const POINTS = 120;
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get("id") ?? "";
-  const q = findQuery(RANGE_QUERIES, id) ?? findQuery(ENGINE_RANGE_QUERIES, id);
+  const q = findQuery(RANGE_QUERIES, id) ?? findQuery(ENGINE_RANGE_QUERIES, id) ?? findQuery(GPU_RANGE_QUERIES, id);
   if (!q) return Response.json({ state: "error", message: "unknown series" }, { status: 400 });
   const p = parseParams(url);
   const end = Math.floor(Date.now() / 1000);

@@ -68,6 +68,15 @@ export const RANGE_QUERIES: QueryDef[] = [
   { id: "gpuMemoryUsedRatio", promql: GPU("gpu_memory_used_ratio") },
 ];
 
+/** Per-GPU history (GPU page). One series per physical GPU; gaps stay gaps. */
+export const GPU_RANGE_QUERIES: QueryDef[] = [
+  { id: "gpuHistVram", promql: GPU("gpu_memory_used_ratio") },
+  { id: "gpuHistUtil", promql: GPU("gpu_utilization_ratio") },
+  { id: "gpuHistTemp", promql: GPU("gpu_temperature_celsius"), bucket: "max" },
+  { id: "gpuHistPower", promql: GPU("gpu_power_watts") },
+  { id: "gpuHistXid", promql: GPU("gpu_xid_errors_window"), bucket: "max" },
+];
+
 /** Per-model engine detail charts (vLLM latency families; throughput and queue for every engine). */
 const M = 'model_alias="{MODEL}",source_kind="{SK}"';
 const quantiles = (record: string) => ["p50", "p95", "p99"].map(

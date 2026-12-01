@@ -69,3 +69,18 @@ describe("engine detail queries", () => {
     for (const q of ["p50", "p95", "p99"]) expect(e).toContain(`"quantile", "${q}"`);
   });
 });
+
+describe("GPU history catalog", () => {
+  it("keeps one series per physical GPU and aggregates spikes with max", async () => {
+    const { GPU_RANGE_QUERIES, rangeExpr } = await import("@/lib/queries");
+    const opts = { sourceKind: "native", range: "5m" };
+    for (const q of GPU_RANGE_QUERIES) {
+      const e = rangeExpr(q, opts, 600);
+      expect(e).toContain("max by (gpu, gpu_uuid)");
+      expect(e).toContain('source_kind="native"');
+      expect(e).not.toContain("vector(0)");
+    }
+    const xid = GPU_RANGE_QUERIES.find((q) => q.id === "gpuHistXid")!;
+    expect(rangeExpr(xid, opts, 600)).toMatch(/^max_over_time/);
+  });
+});
