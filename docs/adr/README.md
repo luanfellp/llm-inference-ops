@@ -12,6 +12,7 @@
 | ADR-008 | Sem atribuição automática de energia | Relações físicas podem ser compartilhadas | Método validado existir |
 | ADR-009 | Benchmark com ferramenta existente | Código autoral concentrado no problema | Lacuna específica justificada |
 | ADR-025 | Benchmarks importados do AIPerf, fora do Prometheus | Experimentos discretos; retenção de 15 d os apagaria | Necessidade de histórico consultável por PromQL |
+| ADR-026 | Alocação de GPU pelo inventário, conferida pela memória | Atribuir processo a GPU sem NVML/agente é adivinhar | Agente no host com permissão de ler processos por GPU |
 
 ## Decisões de implementação (P0)
 
@@ -182,3 +183,17 @@ execuções e estima capacidade (CAPACITY-01), sem banco e sem motor de carga pr
   de regressão. Regressão = piora > 10% em vazão ou p95 nos níveis em comum, ou erro novo; com uma
   execução por nível o limite é convenção, não significância estatística.
 - **Nenhum benchmark no CI**; executar carga real continua manual e exige autorização explícita.
+
+### ADR-026 — Alocação de GPU: o inventário declara, a memória confere
+Decisão do mantenedor (2026-12-01), depois de uma implantação manual (vLLM numa GPU livre) que
+ficou invisível para o monitoramento até ser declarada.
+- **Fonte da verdade é o inventário**: `gpu_bindings` dos alvos e, para uso conhecido sem `/metrics`,
+  `gpu_exporters[].unmanaged_usage` (`gpu_uuid` + `owner` curto, sem texto livre). Uma GPU não pode
+  estar nos dois. O console não descobre processos por GPU: isso exigiria NVML/agente no host,
+  justamente o que causou incidentes de GSP (ver gpu-health).
+- **A memória observada só confere**: mais de 1 GiB numa GPU sem declaração é "sem dono" e gera
+  `GpuMemoryWithoutBinding` após 15 min (só dados nativos). O mesmo limite vale no console.
+- **Estados com precedência fixa**: suspeita (XID na janela) > sem leitura > alocada / serviço fora /
+  não observada (pelo `up` dos alvos ligados) > uso declarado > sem dono / livre. Sem leitura de
+  memória a GPU nunca é "livre".
+- Fora do escopo: atribuir energia, custo ou utilização a um modelo numa GPU compartilhada (ADR-008).

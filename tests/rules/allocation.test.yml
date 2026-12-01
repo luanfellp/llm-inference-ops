@@ -1,0 +1,43 @@
+# promtool unit tests for GPU allocation (GPU-02, ADR-026). Self-contained: the binding records that
+# `inferenceops render` generates from the inventory are fed as input series.
+rule_files:
+- ../../monitoring/alerts/allocation.yml
+evaluation_interval: 1m
+tests:
+- name: memory in use on a GPU no inventory target is bound to fires after 15m; bound, idle and tiny do not
+  interval: 1m
+  input_series:
+  # GPU 0: bound to a serving target and in use -> explained
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",gpu_uuid="GPU-0",gpu="0"}
+    values: 50000000000x40
+  - series: inferenceops:gpu_binding{environment="demo",host_id="h1",target_id="t-llm",source_kind="native",target_kind="serving",engine="vllm",engine_instance_id="vllm-1",model_alias="m",gpu_uuid="GPU-0",relation="exclusive"}
+    values: 1x40
+  # GPU 1: 40 GB in use, nothing declared -> fires
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",gpu_uuid="GPU-1",gpu="1"}
+    values: 40000000000x40
+  # GPU 2: idle -> free, silent
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",gpu_uuid="GPU-2",gpu="2"}
+    values: 0x40
+  # GPU 3: driver/context residue under 1 GiB -> silent
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",gpu_uuid="GPU-3",gpu="3"}
+    values: 500000000x40
+  # GPU 4: in use by something declared as unmanaged (no /metrics) -> explained, silent
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",gpu_uuid="GPU-4",gpu="4"}
+    values: 30000000000x40
+  - series: inferenceops:gpu_unmanaged_usage{environment="demo",host_id="h1",target_id="dcgm",source_kind="native",exporter="nvidia_dcgm",target_kind="gpu_exporter",gpu_uuid="GPU-4",owner="legacy-llama"}
+    values: 1x40
+  # synthetic data never pages
+  - series: inferenceops:gpu_memory_used_bytes{environment="demo",host_id="h1",target_id="dcgm",source_kind="synthetic",exporter="nvidia_dcgm",gpu_uuid="GPU-9",gpu="9"}
+    values: 40000000000x40
+  alert_rule_test:
+  - alertname: GpuMemoryWithoutBinding
+    eval_time: 10m
+    exp_alerts: []
+  - alertname: GpuMemoryWithoutBinding
+    eval_time: 20m
+    exp_alerts:
+    - exp_labels: {severity: warning, environment: demo, host_id: h1, source_kind: native, gpu: "1", gpu_uuid: GPU-1}
+      exp_annotations:
+        summary: GPU 1 has memory in use but no inventory target is bound to it
+        description: Something is running on this GPU that the inventory does not declare (a manual deployment, a leftover process, or a missing gpu_bindings entry). Its load, cost and failures are not attributed to any service.
+        runbook_url: docs/runbooks/gpu-allocation.md

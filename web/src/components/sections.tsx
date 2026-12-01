@@ -121,6 +121,10 @@ export function Gpus({ results, models, t, locale }: {
   if (results.gpuBindings?.state === "ok") {
     for (const s of results.gpuBindings.series) (modelsOf[s.labels.gpu_uuid] ??= []).push(s.labels.model_alias);
   }
+  // Declared use without metrics (inventory unmanaged_usage) is known, not "unmapped".
+  if (results.gpuUnmanaged?.state === "ok") {
+    for (const s of results.gpuUnmanaged.series) (modelsOf[s.labels.gpu_uuid] ??= []).push(s.labels.owner);
+  }
   const gpus = Object.keys(ratio).sort((a, b) => Number(a) - Number(b));
   const expected = scalar(results.gpuExpected);
   if (gpus.length === 0) {

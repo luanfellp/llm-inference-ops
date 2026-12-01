@@ -55,6 +55,15 @@ export const QUERIES: QueryDef[] = [
   { id: "gpuXidWindow", promql: GPU("gpu_xid_errors_window") },
   { id: "gpuExpected", promql: 'count(inferenceops:gpu_expected{source_kind="{SK}"})' },
   { id: "gpuBindings", promql: 'max by (gpu_uuid, model_alias) (inferenceops:gpu_binding{source_kind="{SK}"})' },
+  // GPU allocation (GPU-02): declared bindings and unmanaged usage, checked against observed memory.
+  { id: "gpuMemoryFreeBytes", promql: GPU("gpu_memory_free_bytes") },
+  { id: "gpuExpectedUuids", promql: 'max by (gpu_uuid) (inferenceops:gpu_expected{source_kind="{SK}"})' },
+  { id: "gpuAllocation", promql: 'max by (gpu_uuid, target_id, engine, engine_instance_id, model_alias) (inferenceops:gpu_binding{source_kind="{SK}"})' },
+  { id: "gpuUnmanaged", promql: 'max by (gpu_uuid, owner) (inferenceops:gpu_unmanaged_usage{source_kind="{SK}"})' },
+  { id: "targetUpById", promql: 'max by (target_id) (up{job=~"inferenceops-.*",target_kind="serving",source_kind="{SK}"})' },
+  { id: "kvByTarget", promql: 'max by (target_id) (inferenceops:vllm_kv_cache_usage_ratio{source_kind="{SK}"})' },
+  { id: "inFlightByInstance", promql: `max by (engine_instance_id) (${IN_FLIGHT})` },
+  { id: "waitingByInstance", promql: `max by (engine_instance_id) (${WAITING})` },
   { id: "capabilities", promql: 'max by (compatibility_profile, engine, capability, status, limitation) (inferenceops:capability_status{source_kind="{SK}"})' },
   { id: "alertsFiring", promql: 'max by (alertname, severity, target_id, gpu) (ALERTS{alertstate="firing",source_kind="{SK}"})' },
 ];

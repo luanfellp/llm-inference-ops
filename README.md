@@ -124,6 +124,14 @@ repository, and the console **Benchmarks** page shows the curve per concurrency,
 reports capacity as a bracket between the last tested level within the objective and the first
 that fails, never interpolated ([runbook](docs/runbooks/benchmark.md), ADR-025).
 
+## GPU allocation
+
+The **GPUs** page opens with *Allocation now*: for every physical GPU, whether it is free, serving
+(model, engine, up, KV cache, queue), in declared use by something without metrics, or holding
+memory nobody declared. The inventory is the source of truth (`gpu_bindings`, `unmanaged_usage`);
+observed memory only confirms it, and `GpuMemoryWithoutBinding` fires when a GPU holds more than
+1 GiB that no target explains ([runbook](docs/runbooks/gpu-allocation.md), ADR-026).
+
 ## Real deployment (standalone, no root)
 
 Render a private inventory with `monitoring.layout: bundle` and install it on the monitoring host

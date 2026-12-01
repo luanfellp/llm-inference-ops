@@ -4,6 +4,8 @@ import type { EChartsOption } from "echarts";
 import { TopBar, useApp } from "@/components/AppShell";
 import { EChart } from "@/components/EChart";
 import { Kpi } from "@/components/sections";
+import { GpuAllocation, STATE_TONE } from "@/components/GpuAllocation";
+import { allocationInput, allocationMap, type GpuState } from "@/lib/allocation";
 import { useAge, useSeries, useSnapshot, type SeriesPayload } from "@/components/useSnapshot";
 import { DASH, byLabel, fmtNumber, fmtPercent, scalar, withGaps, type Locale } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
@@ -84,13 +86,17 @@ export function GpuHistory() {
   const fmt = formatter(metric, locale);
   const step = hist?.step ?? 60;
 
+  const allocation = useMemo(() => (snapshot ? allocationMap(allocationInput(snapshot.results)) : null), [snapshot]);
+  /** Who is on a GPU, per the allocation map: services, a declared unmanaged owner, or nothing. */
   const ownersOf = useMemo(() => {
-    const uuid = r.gpuMemoryUsedBytes?.state === "ok"
-      ? Object.fromEntries(r.gpuMemoryUsedBytes.series.map((s) => [s.labels.gpu, s.labels.gpu_uuid])) : {};
-    const byUuid: Record<string, string[]> = {};
-    if (r.gpuBindings?.state === "ok") for (const s of r.gpuBindings.series) (byUuid[s.labels.gpu_uuid] ??= []).push(s.labels.model_alias);
-    return (g: string) => byUuid[uuid[g]] ?? [];
-  }, [r.gpuMemoryUsedBytes, r.gpuBindings]);
+    const byGpu = Object.fromEntries((allocation?.rows ?? []).filter((row) => row.gpu !== null).map((row) => [row.gpu as string,
+      row.services.length ? [...new Set(row.services.map((x) => x.model))] : row.owner ? [row.owner] : []]));
+    return (g: string) => byGpu[g] ?? [];
+  }, [allocation]);
+  const stateOf = useMemo(() => {
+    const byGpu = Object.fromEntries((allocation?.rows ?? []).map((row) => [row.gpu ?? row.uuid, row.state]));
+    return (g: string) => byGpu[g] ?? null;
+  }, [allocation]);
   const names = useMemo(() => (g: string) => {
     const o = ownersOf(g);
     return o.length ? `GPU ${g} · ${o.join(", ")}` : `GPU ${g}`;
@@ -111,6 +117,8 @@ export function GpuHistory() {
   return (
     <main className="mx-auto max-w-[1400px] px-4 sm:px-8 py-8">
       <TopBar title={t.ghTitle} subtitle={t.ghSubtitle} link={link} age={age} showWindow={false} />
+      <GpuAllocation map={allocation} t={t} locale={locale} />
+
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div role="tablist" aria-label={t.ghHistory} className="card inline-flex p-1 gap-1">
           {METRICS.map((m) => (
@@ -149,15 +157,15 @@ export function GpuHistory() {
 
       <h2 className="label mt-6 mb-2">{t.ghHistory} · {t.ghMetric[metric]}</h2>
       <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {gpus.map((g, i) => <GpuCard key={g} g={g} i={i} owners={ownersOf(g)} points={series[g] ?? []} step={step} metric={metric}
+        {gpus.map((g, i) => <GpuCard key={g} g={g} i={i} owners={ownersOf(g)} state={stateOf(g)} points={series[g] ?? []} step={step} metric={metric}
           current={now[metric][g] ?? null} fmt={fmt} t={t} xid={xid} />)}
       </div>
     </main>
   );
 }
 
-function GpuCard({ g, i, owners, points, step, metric, current, fmt, t, xid }: {
-  g: string; i: number; owners: string[]; points: [number, number][]; step: number; metric: Metric;
+function GpuCard({ g, i, owners, state, points, step, metric, current, fmt, t, xid }: {
+  g: string; i: number; owners: string[]; state: GpuState | null; points: [number, number][]; step: number; metric: Metric;
   current: number | null; fmt: (v: number) => string; t: Dict; xid: SeriesPayload | null;
 }) {
   const option = useMemo(() => lineOption({ [g]: points }, step, fmt, () => `GPU ${g}`, metric, true), [g, points, step, fmt, metric]);
@@ -171,7 +179,8 @@ function GpuCard({ g, i, owners, points, step, metric, current, fmt, t, xid }: {
         <h3 className="num font-semibold">GPU {g}</h3>
         <span className="num text-lg font-semibold">{current === null ? DASH : fmt(current)}</span>
       </header>
-      <p className="text-xs truncate" style={{ color: owners.length ? "var(--ink)" : "var(--absent)" }}>{owners.length ? owners.join(", ") : t.ghFree}</p>
+      <p className="text-xs truncate" style={{ color: owners.length ? "var(--ink)" : state ? STATE_TONE[state] : "var(--absent)" }}>
+        {owners.length ? owners.join(", ") : state ? t.gaState[state] : DASH}</p>
       <div className="mt-2">{points.length ? <EChart option={option} height={70} label={`GPU ${g}`} />
         : <div className="absent rounded-md h-[70px]" />}</div>
       <p className="num text-xs mt-1 flex justify-between" style={{ color: "var(--ink-2)" }}>

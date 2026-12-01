@@ -1,0 +1,27 @@
+# GPU allocation alerts (GPU-02, ADR-026). The inventory's gpu_bindings are the source of truth for
+# what runs where; observed GPU memory only confirms it. This alert catches the opposite case:
+# memory in use on a GPU that no inventory target claims and no unmanaged_usage entry explains. Native data only: synthetic, probe and
+# benchmark series never page. Absent memory data never fires (no binding is "absent", not "zero").
+groups:
+  - name: inferenceops_allocation_alerts
+    rules:
+      - alert: GpuMemoryWithoutBinding
+        # 1 GiB keeps driver/context residue out; the same threshold is used by the console.
+        expr: |
+          max by (environment, host_id, source_kind, gpu, gpu_uuid) (
+            inferenceops:gpu_memory_used_bytes{source_kind="native"}
+          ) > 1073741824
+          unless on (gpu_uuid) (
+            max by (gpu_uuid) (inferenceops:gpu_binding{source_kind="native"})
+            or max by (gpu_uuid) (inferenceops:gpu_unmanaged_usage{source_kind="native"})
+          )
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu }} has memory in use but no inventory target is bound to it"
+          description: >-
+            Something is running on this GPU that the inventory does not declare (a manual
+            deployment, a leftover process, or a missing gpu_bindings entry). Its load, cost and
+            failures are not attributed to any service.
+          runbook_url: docs/runbooks/gpu-allocation.md

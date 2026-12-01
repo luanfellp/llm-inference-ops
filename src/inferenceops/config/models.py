@@ -157,6 +157,13 @@ class GpuAlerting(Strict):
         return value
 
 
+class UnmanagedGpuUsage(Strict):
+    """Known use of a GPU by something the inventory does not scrape (no /metrics), so the
+    allocation view and GpuMemoryWithoutBinding can tell it apart from unexplained usage."""
+    gpu_uuid: str
+    owner: str = Field(pattern=ID_PATTERN)  # short label only, e.g. "legacy-llama"; no free text
+
+
 class GpuExporter(Strict):
     id: str = Field(pattern=ID_PATTERN)
     host_id: str = Field(pattern=ID_PATTERN)
@@ -167,6 +174,7 @@ class GpuExporter(Strict):
     source_kind: Literal["native", "synthetic"]
     metrics: MetricsEndpoint
     expected_gpus: list[str] = Field(default_factory=list)
+    unmanaged_usage: list[UnmanagedGpuUsage] = Field(default_factory=list)
     alerting: GpuAlerting = Field(default_factory=GpuAlerting)
 
     @model_validator(mode="after")
@@ -177,6 +185,12 @@ class GpuExporter(Strict):
             raise ValueError("expected_gpus must contain canonical physical GPU UUIDs")
         if len(self.expected_gpus) != len(set(self.expected_gpus)):
             raise ValueError("duplicate GPU UUID in expected_gpus")
+        used = [u.gpu_uuid for u in self.unmanaged_usage]
+        if len(used) != len(set(used)):
+            raise ValueError("duplicate GPU UUID in unmanaged_usage")
+        missing = [uuid for uuid in used if uuid not in self.expected_gpus]
+        if missing:
+            raise ValueError(f"unmanaged_usage GPU {missing[0]} not in expected_gpus")
         return self
 
 
@@ -383,6 +397,11 @@ class Inventory(Strict):
                     errors.append(f"gpu {binding.gpu_uuid} exclusive to {previous[0]} "
                                   f"but also bound to {target.id}")
                 bindings.setdefault(device, (target.id, binding.relation))
+                unmanaged = ({u.gpu_uuid: u.owner for u in exporter.unmanaged_usage}
+                             if exporter else {})
+                if binding.gpu_uuid in unmanaged:
+                    errors.append(f"gpu {binding.gpu_uuid} is both bound to {target.id} and "
+                                  f"declared unmanaged ({unmanaged[binding.gpu_uuid]})")
         if errors:
             raise ValueError("; ".join(errors))
         return self
