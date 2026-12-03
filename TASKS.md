@@ -140,6 +140,14 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
   VRAM, utilização, temperatura e potência por GPU, linha do tempo de XID, janelas 1 h a 7 d).
 - Falta (paridade com o Grafana): matriz de compatibilidade, host (node exporter), relatórios de
   benchmark. Página GPUs ainda não revisada visualmente no navegador.
+- 2026-12-03 (DEMO-02): console entra no `make demo-up` (`Dockerfile.console`, serviço `console` no
+  compose, 127.0.0.1:13001, login demo/demo, `source_kind=synthetic`, benchmarks sintéticos de
+  `fixtures/benchmarks/` montados só leitura, sem chave OpenAI nem declarações de custo). Testes:
+  `tests/test_compose.py` (8, offline) e 3 de integração em `tests/integration/test_demo.py` (401 sem
+  login; snapshot sintético sem nenhuma consulta em `error`; 2 benchmarks listados). Imagem base
+  `node:24.22.2-bookworm-slim` fixada por digest. Docker indisponível no WSL local: build da imagem e
+  integração verificados só no CI. Próximo: teste das consultas de séries contra o demo, página de
+  telemetria, seção de host, congelamento do Grafana (ADR-027).
 
 ### ALERT-01 — Alertas no Telegram e orçamento da OpenAI · **em andamento**
 - [x] Alertmanager 0.34.2 sem root com Telegram (`deploy/alertmanager/`), config validada por amtool

@@ -10,6 +10,7 @@ export INFERENCEOPS_FIXTURE_PORT ?= 18080
 export INFERENCEOPS_PROMETHEUS_PORT ?= 19090
 export INFERENCEOPS_ALERTMANAGER_PORT ?= 19093
 export INFERENCEOPS_GRAFANA_PORT ?= 13000
+export INFERENCEOPS_CONSOLE_PORT ?= 13001
 
 .PHONY: help bootstrap lint validate render render-check dashboards dashboards-check \
         check-config test test-py test-rules demo-up demo-scenario demo-status demo-down \
@@ -64,8 +65,9 @@ test-rules: render ## promtool unit tests for rules and alerts
 
 test: lint test-py dashboards-check check-config test-rules ## all offline tests
 
-demo-up: render ## start the CPU demo (fixtures, Prometheus, Alertmanager, Grafana)
+demo-up: render ## start the CPU demo (fixtures, Prometheus, Alertmanager, console, Grafana)
 	$(COMPOSE) up -d --build --wait
+	@echo "Console      http://127.0.0.1:$(INFERENCEOPS_CONSOLE_PORT)  (demo login: demo / demo)"
 	@echo "Grafana      http://127.0.0.1:$(INFERENCEOPS_GRAFANA_PORT)  (anonymous viewer; admin/admin)"
 	@echo "Prometheus   http://127.0.0.1:$(INFERENCEOPS_PROMETHEUS_PORT)"
 	@echo "Alertmanager http://127.0.0.1:$(INFERENCEOPS_ALERTMANAGER_PORT)"

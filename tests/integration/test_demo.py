@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -187,3 +189,36 @@ def test_incomplete_vllm_histogram_is_suppressed_and_recovers():
     finally:
         scenario("healthy", "vllm/01")
     wait_for(TTFT, bool, timeout=60)
+
+
+CONSOLE = f"http://127.0.0.1:{os.environ.get('INFERENCEOPS_CONSOLE_PORT', '13001')}"
+CONSOLE_AUTH = "Basic " + base64.b64encode(b"demo:demo").decode()
+
+
+def console_get(path: str, auth: bool = True) -> dict:
+    headers = {"Authorization": CONSOLE_AUTH} if auth else {}
+    req = urllib.request.Request(f"{CONSOLE}{path}", headers=headers)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read())
+
+
+def test_console_refuses_requests_without_login():
+    with pytest.raises(urllib.error.HTTPError) as err:
+        console_get("/api/snapshot", auth=False)
+    assert err.value.code == 401
+
+
+def test_console_snapshot_is_synthetic_and_every_query_runs():
+    wait_for('up{job=~"inferenceops-.*"} == 1', lambda r: len(r) >= 5)
+    snap = console_get("/api/snapshot")
+    assert snap["sourceKind"] == "synthetic"
+    assert snap["results"]["servicesOnline"]["state"] == "ok"
+    errors = {k: v["message"] for k, v in snap["results"].items() if v["state"] == "error"}
+    assert not errors, errors
+
+
+def test_console_lists_the_synthetic_benchmark_runs():
+    listing = console_get("/api/benchmarks")
+    assert listing["state"] == "ok"
+    assert len(listing["runs"]) == 2
+    assert not listing["invalid"]

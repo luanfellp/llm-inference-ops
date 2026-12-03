@@ -71,13 +71,19 @@ make demo-up
 
 | Service | URL |
 |---|---|
+| **Web console** (login demo/demo) | http://127.0.0.1:13001 |
 | Grafana (anonymous viewer; admin/admin) | http://127.0.0.1:13000 |
 | Prometheus | http://127.0.0.1:19090 |
 | Alertmanager | http://127.0.0.1:19093 |
 | Fixture control | http://127.0.0.1:18080/control/state |
 
 Ports default to 1xxxx so they don't collide with an existing Grafana/Prometheus; override with
-`INFERENCEOPS_{GRAFANA,PROMETHEUS,ALERTMANAGER,FIXTURE}_PORT` (see `.env.example`).
+`INFERENCEOPS_{CONSOLE,GRAFANA,PROMETHEUS,ALERTMANAGER,FIXTURE}_PORT` (see `.env.example`).
+
+The console opens on `source_kind=synthetic`. Overview, Engines, GPUs and Benchmarks (two synthetic
+runs from `fixtures/benchmarks/`) have data; OpenAI, Costs and SLO honestly show "not configured" or
+no data, because the demo has no Admin API key, no cost declarations and no probe. The demo
+credentials are public and the port is bound to localhost only.
 
 Switch scenarios (`healthy`, `idle`, `queue_pressure`, `scrape_failure`, `process_restart`,
 `missing_metric`), optionally for one instance:
@@ -223,6 +229,6 @@ Fixture image ≈ 177 MB. Not yet measured on a 2 vCPU / 4 GB machine.
 - DCGM Exporter 4.9.0 with default counters is production-observed (8 GPUs, no MIG; ECC, throttling
   and `PROF_SM` absent); 4.8.4 and the demo 4.9.0 profile are synthetic. See the NVML/GSP caution in
   [docs/runbooks/gpu-health.md](docs/runbooks/gpu-health.md) before deploying one.
-- The Costs page divides OpenAI cost by completion tokens only, so input-heavy usage inflates the
-  effective price per 1M tokens.
+- The Costs page compares cost per 1M tokens (input + output) without weighting token types: cached
+  input, input and output are counted alike on both sides, and there is no break-even utilization yet.
 - Thresholds (queue > 8 for 2 m in the demo) are examples, not tuned on a baseline.
