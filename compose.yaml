@@ -66,8 +66,9 @@ services:
       CONSOLE_USERNAME: ${INFERENCEOPS_CONSOLE_USERNAME:-demo}
       CONSOLE_PASSWORD_SHA256: ${INFERENCEOPS_CONSOLE_PASSWORD_SHA256:-2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea}
       BENCHMARK_RESULTS_DIR: /data/benchmarks
-    volumes:
-      - ./fixtures/benchmarks:/data/benchmarks:ro
+    volumes:  # the console requires file name == run_id
+      - ./fixtures/benchmarks/synthetic-baseline.json:/data/benchmarks/20270115-747cbbd9-demo-llama-01.json:ro
+      - ./fixtures/benchmarks/synthetic-candidate.json:/data/benchmarks/20270116-9c2d9284-demo-llama-01.json:ro
     tmpfs:
       - /app/.next/cache:uid=1000,gid=1000
       - /tmp

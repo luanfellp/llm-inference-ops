@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
@@ -42,10 +43,16 @@ def test_console_gets_no_openai_key_and_no_cost_declarations():
 
 def test_console_mounts_only_synthetic_benchmarks_read_only():
     assert _env()["BENCHMARK_RESULTS_DIR"] == "/data/benchmarks"
-    volumes = [v for v in CONSOLE.get("volumes", []) if isinstance(v, str)]
-    assert volumes == ["./fixtures/benchmarks:/data/benchmarks:ro"]
-    for path in (ROOT / "fixtures/benchmarks").glob("*.json"):
-        assert '"source_kind": "synthetic"' in path.read_text(), path
+    volumes = CONSOLE["volumes"]
+    assert len(volumes) == 2
+    for volume in volumes:
+        src, dst, mode = volume.split(":")
+        assert mode == "ro"
+        assert src.startswith("./fixtures/benchmarks/")
+        run = json.loads((ROOT / src).read_text())
+        assert run["source_kind"] == "synthetic"
+        # the console only lists files named after their run_id
+        assert dst == f"/data/benchmarks/{run['run_id']}.json"
 
 
 def test_console_container_is_hardened():

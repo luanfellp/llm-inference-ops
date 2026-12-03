@@ -220,5 +220,5 @@ def test_console_snapshot_is_synthetic_and_every_query_runs():
 def test_console_lists_the_synthetic_benchmark_runs():
     listing = console_get("/api/benchmarks")
     assert listing["state"] == "ok"
+    assert not listing["invalid"], listing["invalid"]
     assert len(listing["runs"]) == 2
-    assert not listing["invalid"]
