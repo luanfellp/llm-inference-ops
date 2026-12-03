@@ -1,6 +1,6 @@
 # CLAUDE.md — InferenceOps
 
-Observability and inference-performance tooling for LLM serving (llama.cpp first, vLLM next).
+Observability and inference-performance tooling for LLM serving (llama.cpp and vLLM V1, plus DCGM for GPUs).
 Full specification: `INFERENCEOPS_SPEC.md` (if absent, ask the maintainer). Task status: `TASKS.md`.
 
 **This repository is public.** Never commit anything identifying a real environment or employer:

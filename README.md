@@ -1,13 +1,15 @@
 # InferenceOps
 
 Observability package for LLM inference serving: **metric contracts per engine build, Prometheus
-rules and alerts with tests, provisioned Grafana dashboards, and a CPU-only demo.** First engine:
-llama.cpp (`llama-server`). Next: vLLM.
+rules and alerts with tests, a real-time web console, provisioned Grafana dashboards, and a CPU-only
+demo.** Engines covered today: llama.cpp (`llama-server`) and vLLM V1, both with production-observed
+profiles, plus the NVIDIA DCGM Exporter for GPUs.
 
 > **Status (2026-11-30):** P0 and P1 demo implemented and tested. Three profiles are now
 > **production-observed** — `llama-cpp-b10864-v1`, `vllm-v1-0-21-0-v1` and `vllm-v1-0-33-0-v1` —
 > checked against real `/metrics` expositions and kept as structure-only sanitized fixtures.
-> Every number in the demo is still artificial; GPU exporter profiles are synthetic only. See
+> Every number in the demo is still artificial. DCGM Exporter 4.9.0 (default counters) is
+> production-observed; 4.8.4 and the demo 4.9.0 profile are synthetic. See
 > [docs/compatibility.md](docs/compatibility.md).
 
 ## Why
@@ -32,11 +34,20 @@ flowchart LR
   INV["config/*.yaml<br/>inventory"] --> R["inferenceops render"]
   CON["contracts/*/*.yaml"] --> R
   R --> PC["build/&lt;env&gt;/prometheus.yml<br/>+ generated rules"]
-  F["fixture-server (demo)<br/>or llama-server /metrics"] -->|scrape| P["Prometheus"]
+  F["fixture-server (demo)<br/>or engine /metrics<br/>(llama.cpp, vLLM, DCGM)"] -->|scrape| P["Prometheus"]
+  PR["probe runner<br/>(source_kind=probe)"] -->|scrape| P
+  CE["console /api/metrics<br/>(cost_exporters)"] -->|scrape| P
   PC --> P
   SR["monitoring/rules + alerts"] --> P
   P --> G["Grafana (provisioned)"]
-  P --> A["Alertmanager (local, no notifications)"]
+  P --> W["Web console<br/>(Next.js, SSE)"]
+  P --> A["Alertmanager"]
+  A -->|notify| T["Telegram"]
+  AI["AIPerf export"] --> BI["inferenceops bench import"]
+  BI --> BR["BenchmarkRun JSON<br/>(outside Prometheus)"]
+  BR --> W
+  OA["OpenAI Admin API"] --> W
+  W --> CE
 ```
 
 The monitored application talks to the engine exactly as before; InferenceOps is never a proxy.
@@ -88,11 +99,13 @@ Without make: `uv run inferenceops render --config config/demo.yaml --output bui
 
 Walkthrough: [docs/demo-script.md](docs/demo-script.md).
 
-## Web console
+## Interfaces
 
-`web/` is a real-time Next.js console (ADR-020) that reads the same Prometheus through a closed,
-server-side query catalog and streams updates over SSE. It is replacing Grafana as the interface;
-see [web/README.md](web/README.md) for configuration and the parity checklist.
+The **web console** is the product interface (ADR-020). `web/` is a real-time Next.js app that
+reads Prometheus through a closed, server-side query catalog and streams updates over SSE; see
+[web/README.md](web/README.md) for configuration and the parity checklist. The **Grafana
+dashboards** stay as a portable package for stacks that already run Grafana: they are maintained,
+but new features land in `web/` first.
 
 ## Alerts on Telegram and OpenAI budget
 
@@ -171,6 +184,9 @@ Node Exporter scrape per host and source. The CPU-only demo does not export OS m
 | `make test` | ruff, pytest, dashboard freshness, `promtool check`, `promtool test rules` |
 | `make test-integration` | Smoke tests against the running demo |
 | `uv run inferenceops inspect-fixture FILE --profile P` | Check a `/metrics` snapshot against a contract (engine inferred from the profile id) |
+| `uv run inferenceops bench import ...` | Normalize AIPerf run directories into a sanitized `BenchmarkRun` JSON ([runbook](docs/runbooks/benchmark.md)) |
+| `uv run inferenceops bench schema [--check]` | Export, or verify, the `BenchmarkRun` JSON Schema in `config/schemas/` |
+| `make console-bundle` | Build the web console (standalone Node) into `build/console.tgz` |
 
 `CONFIG=config/real.yaml ENV_NAME=real make render` renders a real inventory; it never contacts
 the target. Applying it to a monitoring stack is a separate, manual step.
@@ -184,10 +200,15 @@ Fixture image ≈ 177 MB. Not yet measured on a 2 vCPU / 4 GB machine.
 
 ## Repository map
 
-- `config/` — `demo.yaml`, `real.example.yaml` (real copy is gitignored)
-- `contracts/llama_cpp/` — metric contract(s)
+- `config/` — `demo.yaml`, `demo-p1.yaml`, `real.example.yaml` (real copy is gitignored);
+  `config/schemas/` holds the `BenchmarkRun` JSON Schema
+- `contracts/{llama_cpp,vllm,nvidia_dcgm}/` — metric contracts per engine or exporter build
 - `src/inferenceops/` — `config` (schema), `contracts` (exposition check), `render`
-  (Prometheus + dashboards), `fixtures` (simulator + server), `cli.py`
+  (Prometheus + dashboards), `fixtures` (simulator + server), `bench` (AIPerf import, `BenchmarkRun`),
+  `probe` (client-side probe runner), `cli.py`
+- `web/` — Next.js console (ADR-020)
+- `deploy/{standalone,alertmanager,probe}` — non-root installs; `deploy/console` and `deploy/dcgm`
+  hold the console install and the DCGM counters file
 - `monitoring/` — recording rules, alerts, Alertmanager, Grafana provisioning + dashboards
 - `tests/` — pytest, `tests/rules/*.test.yml` (promtool), `tests/integration/`
 - `docs/` — environment discovery, compatibility, runbooks, ADRs, demo script
@@ -196,7 +217,11 @@ Fixture image ≈ 177 MB. Not yet measured on a 2 vCPU / 4 GB machine.
 ## Limitations
 
 - The demo runs on synthetic data only. Observed profiles cover the listed engine versions, not others.
-- No server TTFT/TPOT/KV cache for llama.cpp (not exposed by the engine); no client-side probe yet.
-- GPU exporter (DCGM) profiles are synthetic; see the NVML/GSP caution in
+- No server TTFT/TPOT/KV cache for llama.cpp (not exposed by the engine). The client-side probe
+  measures only its own population (one artificial request per model and interval), not all users.
+- DCGM Exporter 4.9.0 with default counters is production-observed (8 GPUs, no MIG; ECC, throttling
+  and `PROF_SM` absent); 4.8.4 and the demo 4.9.0 profile are synthetic. See the NVML/GSP caution in
   [docs/runbooks/gpu-health.md](docs/runbooks/gpu-health.md) before deploying one.
+- The Costs page divides OpenAI cost by completion tokens only, so input-heavy usage inflates the
+  effective price per 1M tokens.
 - Thresholds (queue > 8 for 2 m in the demo) are examples, not tuned on a baseline.

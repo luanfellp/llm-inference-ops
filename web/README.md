@@ -31,6 +31,13 @@ browser ──(Basic auth)──> Next.js proxy.ts ──> pages + /api/*
 - **OpenAI** (`/openai`): usage and costs per API key from the OpenAI organization Admin API
   (ADR-021): cost per day, requests and tokens per key, models per key, last use, idle keys,
   cost not attributed to a key. Cached 5 minutes server-side; the admin key never reaches the browser.
+- **GPUs** (`/gpus`): per-GPU VRAM, utilization, temperature, power and XID history (1h to 7d), plus
+  *Allocation now*: free, serving, declared-use or undeclared memory per GPU (ADR-026).
+- **Costs** (`/costs`): local cost per 1M tokens (measured GPU energy x declared tariff) against the
+  effective OpenAI price over the same days (ADR-023).
+- **SLO** (`/slo`): client-side probe first-content SLO, error budget and burn rate (ADR-024).
+- **Benchmarks** (`/benchmarks`): imported AIPerf runs, curve per concurrency, capacity bracket and
+  run comparison (ADR-025).
 
 ## Configuration (environment)
 
