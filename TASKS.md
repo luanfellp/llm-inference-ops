@@ -171,6 +171,22 @@ P2 (BENCH-01, QUALITY-01, CAPACITY-01, ENERGY-01, ENGINE-02, PORTFOLIO-01) — *
 - [x] Console: `/benchmarks` com curva, capacidade em faixa (sem interpolação) e comparação
 - [x] Ambiente real: sweep de 30/11 importado (vLLM e llama.cpp, 1 GPU cada); com os objetivos da sonda
   (2 s / 5 s) ambos atendem até c=16 — limite não encontrado; p95 com 32–64 amostras (baixa confiança)
+- [x] `inferenceops bench compare BASE CAND` (porta de `web/src/lib/benchcompare.ts`): porta de regressão
+  para CI. Saída 0 sem regressão, 1 regressão sinalizada, 2 sem veredito (diferença bloqueante,
+  hardware ou engine/modelo diferentes), 3 erro de entrada; métrica ausente em um lado fica "sem dado"
+  (nunca 0); níveis só de um lado são listados; com < 3 repetições o limite é convenção
+  - Arquivos: `src/inferenceops/bench/compare.py`, `src/inferenceops/cli.py`,
+    `tests/test_bench_compare.py`, `tests/fixtures/bench/{base,candidate}.json` (sintéticos),
+    `web/src/lib/__tests__/benchcompare.test.ts`, `docs/runbooks/benchmark.md`, ADR-025 (adendo)
+  - Comandos: `uv run ruff check src tests`, `uv run pytest -q` (248 passaram), `bench schema --check`,
+    `cd web && npm test -- --run` (84 passaram), `npx tsc --noEmit`, `npx eslint .`; promtool não
+    executado (sem docker nesta máquina)
+  - Resultado observado: o par sintético gera exatamente 2 sinalizações (nível 1 `tps_per_user_p5`,
+    nível 2 `ttft_p95`) no Python e no vitest, com o mesmo conjunto fixado nos dois testes
+  - Limitações: só o par sintético foi exercitado; nenhuma execução real foi comparada pela CLI; o
+    gate não mede nada, depende de arquivos já importados; engine/modelo diferentes dão saída 2
+    (decisão desta CLI, o console apenas mostra as diferenças sem rótulo)
+  - Próximo passo: usar a CLI na primeira comparação de execuções reais com ≥ 100 requisições por nível
 - [ ] Nova rodada com ≥ 100 requisições por nível, semente diferente por nível e níveis mais finos
 - [ ] `bench run` com orçamento/interrupção; KV/VRAM por ponto; capacidade no Prometheus (opcional)
 

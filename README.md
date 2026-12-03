@@ -187,6 +187,7 @@ Node Exporter scrape per host and source. The CPU-only demo does not export OS m
 | `uv run inferenceops bench import ...` | Normalize AIPerf run directories into a sanitized `BenchmarkRun` JSON ([runbook](docs/runbooks/benchmark.md)) |
 | `uv run inferenceops bench schema [--check]` | Export, or verify, the `BenchmarkRun` JSON Schema in `config/schemas/` |
 | `make console-bundle` | Build the web console (standalone Node) into `build/console.tgz` |
+| `uv run inferenceops bench compare BASE.json CANDIDATE.json` | Regression gate between two `BenchmarkRun` files; exit 0 pass, 1 regression, 2 no verdict, 3 input error ([runbook](docs/runbooks/benchmark.md)) |
 
 `CONFIG=config/real.yaml ENV_NAME=real make render` renders a real inventory; it never contacts
 the target. Applying it to a monitoring stack is a separate, manual step.
