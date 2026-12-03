@@ -1,6 +1,6 @@
 # InferenceOps demo stack — CPU only, synthetic data, ports bound to localhost.
 # Host ports default to 1xxxx to avoid clashing with an existing monitoring stack;
-# override with INFERENCEOPS_{FIXTURE,PROMETHEUS,ALERTMANAGER,GRAFANA}_PORT.
+# override with INFERENCEOPS_{FIXTURE,PROMETHEUS,ALERTMANAGER,GRAFANA,CONSOLE}_PORT.
 # Rendered files come from `make render` (build/demo). Images pinned by tag + digest.
 name: inferenceops-demo
 
@@ -53,6 +53,30 @@ services:
     ports: ["127.0.0.1:${INFERENCEOPS_ALERTMANAGER_PORT:-19093}:9093"]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
+
+  console:
+    # The product interface (ADR-020) on synthetic data. Demo login demo/demo, localhost only;
+    # override with INFERENCEOPS_CONSOLE_USERNAME / INFERENCEOPS_CONSOLE_PASSWORD_SHA256.
+    # No OpenAI key and no local cost declarations: those pages say "not configured".
+    build: {context: ./web, dockerfile: ../Dockerfile.console}
+    image: inferenceops-console:0.1.0
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      CONSOLE_DEFAULT_SOURCE_KIND: synthetic
+      CONSOLE_USERNAME: ${INFERENCEOPS_CONSOLE_USERNAME:-demo}
+      CONSOLE_PASSWORD_SHA256: ${INFERENCEOPS_CONSOLE_PASSWORD_SHA256:-2a97516c354b68848cdbd8f54a226a0a55b21ed138e207ad6c5cbb9c00aa5aea}
+      BENCHMARK_RESULTS_DIR: /data/benchmarks
+    volumes:  # the console requires file name == run_id
+      - ./fixtures/benchmarks/synthetic-baseline.json:/data/benchmarks/20270115-747cbbd9-demo-llama-01.json:ro
+      - ./fixtures/benchmarks/synthetic-candidate.json:/data/benchmarks/20270116-9c2d9284-demo-llama-01.json:ro
+    tmpfs:
+      - /app/.next/cache:uid=1000,gid=1000
+      - /tmp
+    ports: ["127.0.0.1:${INFERENCEOPS_CONSOLE_PORT:-13001}:3000"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    depends_on: [prometheus]
 
   grafana:
     image: grafana/grafana:12.0.2@sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa

@@ -1,0 +1,22 @@
+# InferenceOps web console for the CPU demo. Build context: ./web (see web/.dockerignore).
+# Same standalone output as `make console-bundle`; no credentials or .env files in the image.
+FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS build
+WORKDIR /src
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# The build never contacts Prometheus; the variable only satisfies config validation.
+RUN PROMETHEUS_URL=http://127.0.0.1:9 npm run build
+
+FROM node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build /src/.next/standalone ./
+COPY --from=build /src/.next/static ./.next/static
+USER node
+EXPOSE 3000
+# Any HTTP answer below 500 (including the login challenge) means the server is up.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s \
+  CMD node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "server.js"]
