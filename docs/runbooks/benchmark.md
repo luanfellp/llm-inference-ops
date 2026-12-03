@@ -49,3 +49,36 @@ Copy the resulting JSON to the console host's `BENCHMARK_RESULTS_DIR` (mode 700 
   side and hardware) of the same model and engine. Engines or environments that differ show deltas
   without a regression label. With one run per level the 10% threshold is a convention, not
   statistical significance.
+
+## Regression gate in CI
+
+`inferenceops bench compare` applies the console's comparison rules (same comparability checks, per-level
+mean over trials, same flag logic) to two `BenchmarkRun` files, so the CLI and the **Benchmarks** page
+never disagree. It reads files only; it never runs a benchmark.
+
+```bash
+uv run inferenceops bench compare baseline.json candidate.json [--threshold-pct 10] \
+  [--metrics ttft_p95,error_rate] [--format text|json]
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | Comparable, no flagged regression |
+| 1 | At least one flagged regression |
+| 2 | No regression verdict: blocking difference (workload, endpoint, client side), different hardware, or different engine/model |
+| 3 | Input error: unreadable file, schema validation failure, bad argument |
+
+Metrics: `output_token_throughput`, `tps_per_user_p50`, `tps_per_user_p5`, `ttft_p95`, `itl_p95`,
+`error_rate`. Only concurrency levels present on both sides are compared; levels on one side are listed.
+A metric absent on either side is reported as "no data" (null in JSON), never as 0 or as a pass. With
+fewer than 3 trials per level the threshold is a convention, not statistical significance.
+
+Example CI step (the two files come from earlier `bench import` runs kept outside the repository; exit 1
+fails the job, exit 2 means the pair cannot be judged and should be investigated, not ignored):
+
+```yaml
+- name: Benchmark regression gate
+  run: |
+    uv run inferenceops bench compare baseline.json candidate.json \
+      --threshold-pct 10 --format json | tee compare.json
+```

@@ -187,6 +187,56 @@ def cmd_bench_import(args) -> int:
     return 0
 
 
+EXIT_INPUT_ERROR = 3
+
+
+def _load_run(path: str):
+    from inferenceops.bench.models import BenchmarkRun
+
+    try:
+        return BenchmarkRun.model_validate_json(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        print(f"error: cannot read {path}: {exc.strerror or exc}", file=sys.stderr)
+    except ValidationError as exc:
+        print(f"error: {path} is not a valid BenchmarkRun:", file=sys.stderr)
+        for err in exc.errors()[:5]:
+            print(f"  {'.'.join(str(x) for x in err['loc']) or '<file>'}: {err['msg']}",
+                  file=sys.stderr)
+    except ValueError as exc:  # undecodable bytes
+        print(f"error: {path} is not readable text: {exc}", file=sys.stderr)
+    return None
+
+
+def cmd_bench_compare(args) -> int:
+    from inferenceops.bench.compare import METRICS, compare_runs, format_text, to_json_dict
+
+    metrics = [m for m in args.metrics.split(",") if m] if args.metrics else None
+    unknown = sorted(set(metrics or []) - set(METRICS))
+    if unknown:
+        print(f"error: unknown metrics {unknown}; choose from {', '.join(METRICS)}",
+              file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    if not args.threshold_pct >= 0:  # also rejects NaN
+        print("error: --threshold-pct must be a non-negative number", file=sys.stderr)
+        return EXIT_INPUT_ERROR
+    base, cand = _load_run(args.base), _load_run(args.candidate)
+    if base is None or cand is None:
+        return EXIT_INPUT_ERROR
+    comp = compare_runs(base, cand, args.threshold_pct, metrics)
+    if args.format == "json":
+        print(json.dumps(to_json_dict(comp), indent=2))
+    else:
+        sys.stdout.write(format_text(comp))
+    return comp.exit_code
+
+
+def _usage_error_exits_3(status: int = 0, message: str | None = None):
+    # Exit 2 means "not comparable" for this command, so usage errors use the input-error code.
+    if message:
+        print(message, file=sys.stderr)
+    raise SystemExit(EXIT_INPUT_ERROR if status == 2 else status)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="inferenceops")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -216,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--instance", help="01, 02 ... (default: all)")
     s.add_argument("--url", default="http://127.0.0.1:18080")
     s.set_defaults(fn=cmd_scenario)
-    bench = sub.add_parser("bench", help="benchmark results (AIPerf import, schema)")
+    bench = sub.add_parser("bench", help="benchmark results (AIPerf import, schema, compare)")
     bsub = bench.add_subparsers(dest="bench_cmd", required=True)
     bs = bsub.add_parser("schema", help="export the BenchmarkRun JSON Schema")
     bs.add_argument("--check", action="store_true")
@@ -241,6 +291,16 @@ def main(argv: list[str] | None = None) -> int:
     bi.add_argument("--allow-revision-mismatch", action="store_true")
     bi.add_argument("--out", default="~/.local/share/inferenceops/benchmarks")
     bi.set_defaults(fn=cmd_bench_import)
+    bc = bsub.add_parser("compare", help="regression gate between two BenchmarkRun files",
+                         description="Exit: 0 no flagged regression, 1 flagged regression, "
+                                     "2 no regression verdict possible, 3 input error.")
+    bc.add_argument("base", help="BenchmarkRun JSON of the reference run")
+    bc.add_argument("candidate", help="BenchmarkRun JSON of the run under test")
+    bc.add_argument("--threshold-pct", type=float, default=10.0)
+    bc.add_argument("--metrics", help="comma-separated subset (default: all)")
+    bc.add_argument("--format", choices=("text", "json"), default="text")
+    bc.exit = _usage_error_exits_3
+    bc.set_defaults(fn=cmd_bench_compare)
     args = ap.parse_args(argv)
     return args.fn(args)
 

@@ -1,0 +1,335 @@
+{
+  "schema_version": "1.0",
+  "run_id": "fixture-candidate",
+  "source_kind": "synthetic",
+  "imported_at": "2027-01-15T12:00:00Z",
+  "label": "synthetic candidate",
+  "subject": {
+    "target_id": "fixture-target",
+    "engine": "llama_cpp",
+    "engine_revision": "synthetic-fixture-v1",
+    "compatibility_profile": "llama-cpp-demo-v1",
+    "model_alias": "model-a",
+    "quantization": null,
+    "gpu_count": 1,
+    "gpu_relation": "exclusive",
+    "hardware_class": "fixture-gpu"
+  },
+  "boundary": {
+    "measured_from": "same_host",
+    "endpoint_type": "completions",
+    "streaming": true,
+    "ttft_metric": "time_to_first_token",
+    "prefix_cache": "disabled",
+    "cache_isolation": "fresh_seed_per_level"
+  },
+  "workload": {
+    "name": "isl512-osl256",
+    "dataset_type": "synthetic",
+    "isl_mean": 512.0,
+    "isl_stddev": 0.0,
+    "osl_mean": 256.0,
+    "osl_stddev": 0.0,
+    "ignore_eos": true,
+    "random_seed": null,
+    "fingerprint": "dc65d9ba95daf9aa"
+  },
+  "tool": {
+    "name": "aiperf",
+    "version": "0.14.0",
+    "export_schema_version": "1.7"
+  },
+  "objectives": null,
+  "points": [
+    {
+      "concurrency": 1,
+      "trial": 0,
+      "aiperf_benchmark_id": "fake-c1-t0",
+      "phases": {
+        "warmup": null,
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800000001000000000,
+          "end_ns": 1800000031000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": null,
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": null,
+          "p5": null,
+          "p50": null,
+          "p90": null,
+          "p95": 102.0,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": null,
+          "p5": 20.0,
+          "p50": 50.0,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 102.0,
+        "request_error_rate": 0.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "8bca8727c6ca6e209d7de88737cebb78a1b4196ed1e5b4fdf0f1239c0aab8ac6"
+      }
+    },
+    {
+      "concurrency": 2,
+      "trial": 0,
+      "aiperf_benchmark_id": "fake-c2-t0",
+      "phases": {
+        "warmup": null,
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800000002000000000,
+          "end_ns": 1800000032000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": null,
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": null,
+          "p5": null,
+          "p50": null,
+          "p90": null,
+          "p95": 150.0,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": null,
+          "p5": 30.0,
+          "p50": 49.0,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 200.0,
+        "request_error_rate": 0.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "562bb86054f509d702573c11f9effb60cbb8ec9c6b55588c30e9b2d4c38c537b"
+      }
+    },
+    {
+      "concurrency": 4,
+      "trial": 0,
+      "aiperf_benchmark_id": "fake-c4-t0",
+      "phases": {
+        "warmup": null,
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800000004000000000,
+          "end_ns": 1800000034000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": null,
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": null,
+          "p5": null,
+          "p50": null,
+          "p90": null,
+          "p95": 205.0,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": null,
+          "p5": 30.0,
+          "p50": 50.0,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 130.0,
+        "request_error_rate": 0.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "75002110bbc3355d8fbc45ee802349a9e00b922a397cf44aa4745472da18ee2e"
+      }
+    },
+    {
+      "concurrency": 4,
+      "trial": 1,
+      "aiperf_benchmark_id": "fake-c4-t1",
+      "phases": {
+        "warmup": null,
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800000004000000001,
+          "end_ns": 1800000034000000001
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": null,
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": null,
+          "p5": null,
+          "p50": null,
+          "p90": null,
+          "p95": 225.0,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": null,
+          "p5": 30.0,
+          "p50": 50.0,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 140.0,
+        "request_error_rate": 0.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "e084c1c721ff30990d51da5e7a4c78aae98b4ffa74839fb27aa5767bd0bb3ca4"
+      }
+    },
+    {
+      "concurrency": 16,
+      "trial": 0,
+      "aiperf_benchmark_id": "fake-c16-t0",
+      "phases": {
+        "warmup": null,
+        "profiling": {
+          "requests": 120,
+          "successful": 120,
+          "errors": 0,
+          "start_ns": 1800000016000000000,
+          "end_ns": 1800000046000000000
+        }
+      },
+      "complete": true,
+      "cancelled": false,
+      "partial": false,
+      "invalid_reasons": [],
+      "effective_concurrency": null,
+      "duration_seconds": 30.0,
+      "metrics": {
+        "time_to_first_token": {
+          "unit": "ms",
+          "avg": null,
+          "p5": null,
+          "p50": null,
+          "p90": null,
+          "p95": 500.0,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        },
+        "output_token_throughput_per_user": {
+          "unit": "tokens/sec/user",
+          "avg": null,
+          "p5": 30.0,
+          "p50": 50.0,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "min": null,
+          "max": null,
+          "std": null,
+          "count": 100
+        }
+      },
+      "scalars": {
+        "output_token_throughput": 400.0,
+        "request_error_rate": 0.0
+      },
+      "errors": [],
+      "source": {
+        "file": "profile_export_aiperf.json",
+        "sha256": "dda8933ddaee2302a5d8954bd4cb240ab316113196e3ba04bb908032d118bcbd"
+      }
+    }
+  ]
+}

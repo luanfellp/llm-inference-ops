@@ -184,6 +184,14 @@ execuções e estima capacidade (CAPACITY-01), sem banco e sem motor de carga pr
   execução por nível o limite é convenção, não significância estatística.
 - **Nenhum benchmark no CI**; executar carga real continua manual e exige autorização explícita.
 
+**Adendo (BENCH-01): porta de regressão na CLI.** `inferenceops bench compare BASE CAND` aplica as
+mesmas regras de `web/src/lib/benchcompare.ts` (comparabilidade, média por nível sobre as repetições,
+limite de 10% configurável, erro novo sempre conta, faixas separadas com 3 ou mais repetições), para uso
+em CI. Códigos: 0 sem regressão, 1 regressão, 2 sem veredito (diferença bloqueante, hardware ou
+engine/modelo diferentes), 3 erro de entrada. Dado ausente fica "sem dado", nunca 0 nem aprovação. Um
+par de fixtures sintéticas em `tests/fixtures/bench/` e o mesmo conjunto de sinalizações fixado nos
+testes Python e vitest mantêm a CLI e o console de acordo; mude os dois lados juntos.
+
 ### ADR-026 — Alocação de GPU: o inventário declara, a memória confere
 Decisão do mantenedor (2026-12-01), depois de uma implantação manual (vLLM numa GPU livre) que
 ficou invisível para o monitoramento até ser declarada.

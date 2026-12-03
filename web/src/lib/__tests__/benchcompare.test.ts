@@ -45,3 +45,26 @@ describe("compareRuns", () => {
     expect(d).toMatchObject({ worse: true, noiseEstimate: true, flagged: false });
   });
 });
+
+// Parity with `inferenceops bench compare` (tests/test_bench_compare.py): same fixture pair, same
+// hard-coded flagged set. Change one side only together with the other.
+describe("CLI parity fixture", () => {
+  const PARITY = path.resolve(__dirname, "../../../../tests/fixtures/bench");
+  const loadParity = (name: string) => JSON.parse(readFileSync(path.join(PARITY, name), "utf8")) as BenchmarkRun;
+  const c = compareRuns(loadParity("base.json"), loadParity("candidate.json"));
+
+  it("flags the same (level, metric) set as the CLI", () => {
+    const flagged = c.deltas.filter((d) => d.flagged).map((d) => `${d.concurrency}:${d.metric}`).sort();
+    expect(flagged).toEqual(["1:tps_per_user_p5", "2:ttft_p95"]);
+    expect(c.kind).toBe("regression");
+    expect(c.levels).toEqual([1, 2, 4]);
+  });
+
+  it("averages trials and keeps a metric missing on one side null", () => {
+    const thr = c.deltas.find((d) => d.concurrency === 4 && d.metric === "output_token_throughput")!;
+    expect([thr.base, thr.cand, thr.worse, thr.flagged]).toEqual([105, 135, false, false]);
+    const itl = c.deltas.filter((d) => d.metric === "itl_p95");
+    expect(itl.length).toBe(3);
+    expect(itl.every((d) => d.base === 20 && d.cand === null && d.deltaPct === null && !d.flagged)).toBe(true);
+  });
+});
